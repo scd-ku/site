@@ -57,6 +57,17 @@ const colorForApp = (slug, index) => {
           </div>
         </div>
 
+        <div class="settings-group settings-group--background">
+          <div class="settings-group-label">Background</div>
+          <div class="layout-modes layout-modes--background" role="group" aria-label="Page background">
+            <button type="button" data-page-background="#ffffff" class="is-active">White</button>
+            <button type="button" data-page-background="#f1f1f1">Light gray</button>
+            <button type="button" data-page-background="#eee9e0">Beige</button>
+            <button type="button" data-page-background="#e4ecf1">Blue gray</button>
+          </div>
+          <label class="background-custom">Custom <input type="color" data-page-background-picker value="#ffffff" aria-label="Custom page background" /></label>
+        </div>
+
         <div class="settings-group">
           <div class="settings-group-label">Columns</div>
           <div class="layout-modes layout-modes--columns" role="group" aria-label="Library columns">
@@ -461,6 +472,30 @@ const colorForApp = (slug, index) => {
     let monoDepth = 58;
     let currentMode = 'color';
     let currentDesignStyle = 'swiss';
+    const backgroundButtons = [...document.querySelectorAll('[data-page-background]')];
+    const backgroundPicker = document.querySelector('[data-page-background-picker]');
+    const backgroundKey = 'scd_page_background';
+    let pageBackground = '#ffffff';
+    try {
+      const saved = localStorage.getItem(backgroundKey);
+      if (/^#[0-9a-f]{6}$/i.test(saved || '')) pageBackground = saved.toLowerCase();
+    } catch {}
+    const applyPageBackground = (value, persist = true) => {
+      if (!/^#[0-9a-f]{6}$/i.test(value)) return;
+      pageBackground = value.toLowerCase();
+      // Keep the existing dark typography legible on custom backgrounds.
+      const channels = [1,3,5].map(i => parseInt(pageBackground.slice(i,i+2),16));
+      const linear = channels.map(c => c/255 <= .04045 ? c/255/12.92 : Math.pow((c/255+.055)/1.055,2.4));
+      const luminance = .2126*linear[0]+.7152*linear[1]+.0722*linear[2];
+      const displayed = luminance < .18 ? '#' + channels.map(c=>Math.round(c*.35+255*.65).toString(16).padStart(2,'0')).join('') : pageBackground;
+      document.documentElement.style.setProperty('--page-background', displayed);
+      if (backgroundPicker) backgroundPicker.value = pageBackground;
+      backgroundButtons.forEach(b => { const active=b.dataset.pageBackground===pageBackground; b.classList.toggle('is-active',active); b.setAttribute('aria-pressed',String(active)); });
+      if (persist) try { localStorage.setItem(backgroundKey,pageBackground); } catch {}
+    };
+    backgroundButtons.forEach(b=>b.addEventListener('click',()=>applyPageBackground(b.dataset.pageBackground)));
+    backgroundPicker?.addEventListener('input',()=>applyPageBackground(backgroundPicker.value));
+    applyPageBackground(pageBackground,false);
     let currentColumns = '11';
     let currentTileLayout = 'square';
     let uiCursorState = { style:'pulse', motion:54, size:60, zoom:1.5, lineHue:210, invertHue:0, trail:42 };
