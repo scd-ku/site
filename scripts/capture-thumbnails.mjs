@@ -46,6 +46,60 @@ const context = await browser.newContext({
   reducedMotion: 'reduce'
 });
 
+// Resolve the actual model title from its own public page, not the
+// platform's generic title. Do this before screenshots so a capture timeout
+// does not discard successfully resolved names.
+function normalizeModelTitle(value) {
+  const title = String(value || '').trim()
+    .replace(/^3D design\s+/i, '')
+    .replace(/\s*[-|–—]\s*Tinkercad\s*$/i, '')
+    .replace(/^Tinkercad\s*[-|–—]\s*/i, '').trim();
+  if (!title || title.length > 180 ||
+      /^(?:tinkercad(?: 3Dモデル)?|3D design|3D model|3Dモデル|Autodesk Tinkercad|untitled|loading|sign in|log in)$/i.test(title) ||
+      /(?:access denied|page not found|something went wrong|just a moment|verify you are human|403 forbidden|404 not found|sign in to tinkercad|log in to tinkercad|free online 3d design)/i.test(title)) return '';
+  return title;
+}
+async function resolveModelTitle(app) {
+  const page = await context.newPage();
+  try {
+    for (const url of [app.url, app.captureUrl].filter(Boolean)) {
+      try {
+        const response = await page.goto(url, {waitUntil:'domcontentloaded',timeout:12000});
+        if (!response?.ok()) continue;
+        const id = app.slug.replace(/^tinkercad-/, '');
+        if (!page.url().includes(id)) continue;
+        const read = async () => page.evaluate(() => [
+          document.querySelector('meta[property="og:title"]')?.content,
+          document.querySelector('meta[name="twitter:title"]')?.content,
+          ...Array.from(document.querySelectorAll('h1,[data-testid="design-title"],[data-testid="thing-title"]')).map(e=>e.textContent),
+          ...Array.from(document.querySelectorAll('script[type="application/ld+json"]')).flatMap(e=>{
+            try { const v=JSON.parse(e.textContent); return (Array.isArray(v)?v:[v]).filter(x=>/CreativeWork|3DModel|Product/i.test(String(x['@type']))).map(x=>x.name); } catch { return []; }
+          }),
+          document.title
+        ]);
+        for (let attempt=0;attempt<3;attempt++) {
+          const candidates=await read();
+          const title=candidates.map(normalizeModelTitle).find(Boolean);
+          if (title) {
+            app.title=title;
+            if (app.descriptionAuto) app.description=title+' — Tinkercadで公開している3Dモデルです。';
+            applyExternalMetadataRules(app);
+            console.log('Model title resolved: '+app.slug+' => '+title);
+            return;
+          }
+          await page.waitForTimeout(1000);
+        }
+      } catch (error) { console.warn('Title source unavailable: '+app.slug+' '+error.message); }
+    }
+    console.warn('Model title not verified; retaining existing catalog title: '+app.slug);
+  } finally { await page.close(); }
+}
+const modelQueue=externalProjects.filter(app=>app.kind==='tinkercad');
+await Promise.all(Array.from({length:Math.min(6,modelQueue.length)},async()=>{
+  while(modelQueue.length) await resolveModelTitle(modelQueue.shift());
+}));
+if (externalProjects.length) await fs.writeFile(externalGeneratedPath, `${JSON.stringify(externalProjects,null,2)}\n`, 'utf8');
+
 for (const app of projects) {
   const page = await context.newPage();
   try {
