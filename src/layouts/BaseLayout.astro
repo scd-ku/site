@@ -2,6 +2,7 @@
 import '../styles/global.css';
 import PrivacyAnalytics from '../components/PrivacyAnalytics.astro';
 import ButterflyVisit from '../components/ButterflyVisit.astro';
+import treeResearchHelp from '../data/tree-research-help.html?raw';
 const {
   title = 'Science Communication Design Laboratory',
   description = 'Science Communication Design Laboratory, Kagawa University — public web applications and projects.',
@@ -33,6 +34,55 @@ const base = import.meta.env.BASE_URL;
     <slot />
     <PrivacyAnalytics />
     <ButterflyVisit />
+    {!noindex && <Fragment set:html={treeResearchHelp} />}
+    <script is:inline src={`${base}scd-tree-background.js`}></script>
+    <script is:inline>
+    (() => {
+      const host=document.querySelector('main#top');
+      if(!host || !host.querySelector('#about') || !host.querySelector('.hero')) return;
+      const treeHelp=document.querySelector('.tree-help-dialog');
+      const butterflyHelp=document.querySelector('.butterfly-help-dialog');
+      const bindHelp=(dialog,selectors)=>{
+        if(!dialog)return;
+        for(const sel of selectors)host.querySelector(sel)?.addEventListener('click',()=>{if(!dialog.open)dialog.showModal()});
+        dialog.querySelector('.tree-help-close')?.addEventListener('click',()=>dialog.close());
+        dialog.addEventListener('click',e=>{if(e.target===dialog)dialog.close()});
+      };
+      bindHelp(treeHelp,['[data-tree-help]','[data-tree-credit]']);
+      bindHelp(butterflyHelp,['[data-butterfly-help]']);
+      const opacity=host.querySelector('[data-about-site-opacity]'),out=host.querySelector('[data-about-site-opacity-value]');
+      if(opacity&&out){
+        const key='scd_about_site_opacity';
+        const apply=(value,save=false)=>{
+          const n=Number(value);if(!Number.isFinite(n))return;
+          const v=Math.round(Math.max(0,Math.min(100,n)));
+          document.documentElement.style.setProperty('--scd-about-site-alpha',String(v/100));
+          opacity.value=String(v);out.textContent=v+'%';
+          if(save)try{localStorage.setItem(key,String(v))}catch{}
+        };
+        let initial=50;try{const saved=localStorage.getItem(key);if(saved!==null&&saved.trim()!==''&&Number.isFinite(Number(saved)))initial=Number(saved)}catch{}
+        apply(initial);
+        opacity.addEventListener('input',()=>apply(opacity.value,true));
+        opacity.addEventListener('change',()=>apply(opacity.value,true));
+      }
+      if(!window.SCDTreeBackground)return;
+      const tree=window.SCDTreeBackground.mountSite(host,{opacity:.15,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
+      window.scdTree=tree;
+      const credit=host.querySelector('[data-tree-credit]');
+      for(const el of host.querySelectorAll('[data-tree-option]')){
+        const update=()=>{
+          const k=el.dataset.treeOption;
+          let v=el.type==='checkbox'?el.checked:el.type==='color'?el.value:Number(el.value);
+          const output=host.querySelector('[data-tree-value="'+k+'"]');
+          if(output)output.textContent=v+(['secondsPerStep','rotationSeconds'].includes(k)?' s':'%');
+          if(['opacity','scale','x'].includes(k))v/=100;
+          tree.setOptions({[k]:v});
+          if(k==='enabled'&&credit)credit.hidden=!v;
+        };
+        el.addEventListener('input',update);el.addEventListener('change',update);
+      }
+    })();
+    </script>
 
     <script is:inline>
       (() => {
@@ -209,6 +259,7 @@ const base = import.meta.env.BASE_URL;
           const src = sourceCanvases[i], dst = cloneCanvases[i];
           try {
             if (!src.width || !src.height) continue;
+            if(src.classList.contains('scd-plant-canvas')) dst.style.cssText=src.style.cssText;
             if (dst.width !== src.width) dst.width = src.width;
             if (dst.height !== src.height) dst.height = src.height;
             const ctx = dst.getContext('2d');
@@ -269,6 +320,7 @@ const base = import.meta.env.BASE_URL;
           pair.clone.style.transform='none';
           pair.clone.style.display=getComputedStyle(pair.source).display;
           copyInteractiveState(pair.source,pair.clone);
+          if(pair.source.classList.contains('display-settings-popover')) pair.clone.scrollTop=pair.source.scrollTop;
         });
 
         // Synchronize the REAL moving butterflies inside the zoomed document.

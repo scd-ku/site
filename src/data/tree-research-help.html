@@ -1,0 +1,140 @@
+<dialog class="tree-help-dialog" aria-label="樹木成長モデルの出典と実装方法"><div class="tree-help-head"><h2>樹木成長モデルの出典と実装方法</h2><button class="tree-help-close" type="button">閉じる</button></div><div class="tree-help-body"><p>本サイトの樹木成長アニメーションは、Li et al. (2023) の数理モデルとBSD 3-Clause公開コードを参考に部分移植・再実装した背景表現です。公式実装ではなく、一部の成長過程を簡略化しています。</p><p lang="en">Adapted from the computational model and BSD 3-Clause licensed source code of Rhizomorph (Li et al., 2023). This website visualization is an independent, simplified adaptation, not the official implementation.</p><p><a href="./licenses/Rhizomorph-LICENSE.txt" target="_blank" rel="noopener">BSD 3-Clause — license text</a> · <a href="https://github.com/edisonlee0212/rhizomorph/blob/main/LICENSE" target="_blank" rel="noopener">Original license</a></p><p><strong>位置づけ：</strong>本サイトの樹木成長シミュレーションは、Rhizomorphの数理モデルと公開ソースコードを参考に、一部をC++/WASMで移植・再実装した成長計算モデルに基づいています。あらかじめ計算した樹木の三次元形状を背景としてアニメーション表示するものであり、Rhizomorphの公式実装そのものではありません。</p>
+<section class="tree-overview" aria-label="この樹木について"><h3>この樹木について — What kind of tree is this?</h3><p>本サイトに表示される樹木は、実在する特定の樹木や樹種を再現したものではありません。植物の成長に関する数理モデルを用いて、光、土壌中の水分や養分、重力、枝や根の分岐、植物体内の資源配分などの相互作用から、仮想的な樹木の成長過程を計算したものです。</p><p>初期状態では、小さな茎と根、仮想的な葉を1枚持つ植物を設定しています。そこから50ステップの成長計算を行い、幹や枝の伸長、葉の展開、根系の発達を表現しています。これは種子の発芽からの再現ではなく、特定の樹種の成長速度や形態を実測データによって校正したものでもありません。</p><h3>どのような条件で成長させたか</h3><p>計算には樹種別の形態モデルではなく、比較実験用の「一般形」を採用しました。真上から光が当たる条件で、土壌の初期水分と養分を設定し、養分には水平方向の偏りを持たせています。枝は光への屈性を、根は重力への屈性を持ちます。主な固定条件は次のとおりです。</p><table><thead><tr><th>条件</th><th>設定値</th><th>意味</th></tr></thead><tbody><tr><td>樹種・樹冠設定</td><td>一般形（morph=0、archModel=0）</td><td>特定樹種・建築モデル・目標樹冠を指定しない。「広がる樹冠」プリセットも使用しない。</td></tr><tr><td>初期状態</td><td>茎1区間、根1区間、葉1枚</td><td>比較用の仮想的な初期植物。種子・子葉からの発芽モデルではない。</td></tr><tr><td>入射光</td><td>真上（+Y）、強度1.0</td><td>独自尺度の基準値。実際の日射量や太陽軌道の再現ではない。</td></tr><tr><td>土壌</td><td>初期水分1.0、初期養分1.0、養分の水平偏り0.4</td><td>モデル内の初期条件。18³格子で水分・養分の移動を簡略計算する。</td></tr><tr><td>土壌の移動特性</td><td>保水容量1.0、透水性0.35、拡散係数0.16、重力流束0.04</td><td>特定の実測土壌を再現した値ではない。</td></tr><tr><td>枝・根の分岐</td><td>側芽発生率係数0.22、根の分岐率係数0.30</td><td>資源・時間・信号等と組み合わせて分岐を計算する。1ステップ当たりの固定確率ではない。</td></tr><tr><td>分岐角</td><td>側枝43°、側根54°</td><td>成長軸の基準分岐角。成長に伴って方向は変化する。</td></tr><tr><td>屈性</td><td>枝の光屈性0.12、根の重力屈性0.18、枝の重力屈性0.03</td><td>方向を変化させるモデル係数。</td></tr><tr><td>節間・根の成長</td><td>目標長0.7／0.6、成長率5／5</td><td>地上部／地下部のモデル設定値。</td></tr><tr><td>葉・果実</td><td>節間ごとに葉芽1、側芽2、果実芽0。葉身の幅／長さ0.42</td><td>果実形成は行わず、一般形の葉を用いる。</td></tr><tr><td>季節・剪定</td><td>季節性損傷なし、低枝剪定・遮光剪定なし</td><td>一定条件での成長を比較する。衝突は診断のみ。</td></tr><tr><td>計算期間</td><td>50ステップ、dt=0.12モデル年、乱数シード12</td><td>計算上は6モデル年相当。実在樹種の6年間の成長を意味しない。</td></tr></tbody></table><p>ここに示す数値は計算モデル内の設定値で、実際の気象・土壌条件や成長速度に換算できるように校正された値ではありません。全94項目は後掲の「計算条件（背景の固定パラメータ）」に記載しています。</p><h3>形成された樹冠と根系</h3><p>樹冠の輪郭を球形や円錐形などにあらかじめ指定するのではなく、成長軸の伸長・分岐、資源配分などの結果として形状が生じます。今回の条件では、上方へ伸びる幹を中心に側枝と葉が広がる、比較的縦長の樹形となりました。</p><table><thead><tr><th>成長段階</th><th>地上部の区間数</th><th>根の区間数</th><th>葉の枚数</th></tr></thead><tbody><tr><td>0ステップ</td><td>1</td><td>1</td><td>1</td></tr><tr><td>10ステップ</td><td>14</td><td>8</td><td>4</td></tr><tr><td>25ステップ</td><td>176</td><td>133</td><td>67</td></tr><tr><td>50ステップ</td><td>744</td><td>783</td><td>273</td></tr></tbody></table><p>最終段階の保存された座標から、地表から地上部の最高点まで約23.81、地上部の水平範囲はX方向約8.78、Z方向約9.49、根の最大深さは約10.75（いずれも描画モデル単位）と読み取れます。根の深さは地上部の高さの約45%です。これらは実測の樹高・樹冠幅・根の深さではなく、描画用の相対的な形状を示す数値です。枝・根の区間数は計算上の区間数で、独立した枝や根の本数とは異なります。</p><h3>サイトの滞在時間と成長</h3><p>0〜50ステップの計算済み形状を再生し、ステップ間を滑らかに補間しています。初期設定では1ステップ3秒、合計150秒で最終形状に達します。滞在時間は実際の植物の生育時間を意味しません。表示設定の変更や視点の回転によって成長条件や樹形が再計算されることはありません。</p></section><h3>1　原著と参照したモデル</h3>
+<p>B. Li, J. Klein, D. L. Michels, B. Benes, S. Pirk, W. Palubicki (2023), <i>Rhizomorph: The Coordinated Function of Shoots and Roots</i>, ACM Transactions on Graphics (SIGGRAPH 2023). <a href="https://wp.faculty.wmi.amu.edu.pl/papers/Rhizomorph.html" target="_blank" rel="noopener">著者の研究ページ</a> ／ <a href="https://storage.googleapis.com/pirk.io/papers/Li.etal-2023-Rhizomorph.pdf" target="_blank" rel="noopener">原著PDF</a> ／ <a href="https://github.com/edisonlee0212/rhizomorph" target="_blank" rel="noopener">公式コード（BSD-3-Clause）</a>。</p>
+<p>地上部と根系を資源・信号で協調させ、土壌の水分・養分分布と光環境を成長に反映するモデルを参考にしました。原著の式番号は参照箇所を示しています。公式コードを参考に部分的に再実装しており、全体の数値的な一致は未検証です。</p>
+<table><thead><tr><th>原著・公式コード</th><th>本サイトの成長データの計算方法</th><th>相違・簡略化</th></tr></thead><tbody>
+<tr><td>階層的植物グラフ HPG（Fig. 5 周辺）<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/include/EcoSysLab/Structures/PlantStructure.hpp">PlantStructure.hpp</a></td><td>植物→地上部／地下部→Axis→Flow→Node→Bud。分岐点・区間数でFlowを再構築。親子座標・クォータニオンを保持。</td><td>公式Skeletonの直接移植ではなく、固定配列（各系4096区間）と独自の階層再構成。公式ハンドル再利用等は未移植。</td></tr>
+<tr><td>資源の制約（Eq.10）、配分（Eq.11等）<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/TreeModel.cpp#L279-L335">TreeModel.cpp 279–335行</a></td><td>V=min(SF, RF)。葉・果実の要求を先に配分し、残りを wₛ=NᵣDₛ、wᵣ=NₛDᵣ の比で地上・地下へ配分。子孫要求を集約し頂芽制御係数 1+C exp(−kt) を適用。</td><td>論文Eq.11の維持要求による式をそのまま使うのではなく公開コードの自動バランスを参考にした再実装。現在ステップの要求を使う（公式は前回の要求）。維持要求はこの実装で0に設定。</td></tr>
+<tr><td><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/VigorSink.cpp">VigorSink.cpp</a></td><td>要求=max(0,M+D−V)、発達利用可能量=max(0,V−M)。資源貯蔵・消費。</td><td>公式クラスの6操作×625条件の比較記録（3,750件、最大絶対差0）。非負の二進正確入力に限定。エンジン全体の一致ではない。</td></tr>
+<tr><td>節間・根の伸長（Eq.19,22付近）、芽の生成<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/TreeModel.cpp#L646-L1064">TreeModel.cpp 646–1064行</a></td><td>伸長 Δl=Vd/Q·l₀。基準長に達してから芽を作る。側根分岐は P=γΔt g p exp(−I)、側枝では照度のべき乗を追加。葉の成熟は資源・時間・残り成熟度で上限を決定。</td><td>公開コードを参考にC++で再実装。乱数・イベント順序・方向制御・単位は未一致。背景データは sourceLength=1（公開コード型の長さ代入）を使用。</td></tr>
+<tr><td>肥大・たわみ<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/TreeModel.cpp#L1310-L1359">TreeModel.cpp 1310–1359行</a></td><td>子枝の太さの二乗和の平方根、最小先端太さ、年齢項。たわみは子孫バイオマスと太さのべき乗に依存。</td><td>指数0.5に固定。単位換算・剪定・たわみは原コードとの完全一致未検証。</td></tr>
+<tr><td>光環境<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/TreeIlliminationEstimator.cpp">TreeIlliminationEstimator.cpp</a></td><td>器官の大きさと距離・方向から影を集約。L=max(0,1−影)×入射光、SF=Σ L m² h（成熟度m、健康度h）。背景は真上+Yからの光。</td><td>器官のあるボクセルのみ評価する簡略化。太陽の画像は描画しない。背景回転は光源や成長条件を変えない。</td></tr>
+<tr><td>土壌モデル（Eq.28–30）<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/src/EcoSysLab/SoilModel.cpp">SoilModel.cpp</a></td><td>α=w/c、拡散流束 −f∇α、重力による移流、養分の移流。実装は中央差分とLax–Wendroff型の補正を含む18³格子をWASMで更新。</td><td>元のSoilModelの完全移植ではない。格子、境界、負値補正、透水性、水分取得積分幅は異なる。水分取得は積分値であり、その取得関数では差し引かない。</td></tr>
+<tr><td>衝突診断（公式オクトリー）<br><a href="https://github.com/edisonlee0212/rhizomorph/blob/main/Source%20Code/EcoSysLab/include/EcoSysLab/TreeModel/TreeModel.hpp">TreeModel.hpp</a></td><td>疎な空間セルによる枝・根の重複診断。背景データは診断モード（1）で計算。</td><td>公式オクトリーとの数値照合なし。衝突回避モード（2）は独自拡張で背景データには使わない。地表越境防止も独自条件。</td></tr>
+</tbody></table>
+<h3>2　植物建築学の参考文献と適用範囲</h3><p>Hallé, Oldeman &amp; Tomlinson (1978), <i>Tropical Trees and Forests: An Architectural Analysis</i>。Barthélémy &amp; Caraglio (2007), <i>Plant Architecture: A Dynamic, Multilevel and Comprehensive Approach to Plant Form, Structure and Ontogeny</i>, Annals of Botany 99, 375–407. <a href="https://doi.org/10.1093/aob/mcl260">DOI</a>。背景データの生成に用いた成長計算モデルには、成長軸の分化と階層を参考に、主幹・骨格枝・着葉長枝・短枝を区別する樹種別モードもあります。ただし、全23モデルの厳密な再現・割り当てではなく、係数も未校正です。</p><p><strong>サイト用の一般形では、樹種別建築モデル・子葉モデルは有効ではありません。</strong> morph=0、archModel=0。初期に人工的な葉1枚を持つ比較用設定です。Hallé型の実在樹種の発芽を再現したものではありません。L-systemやGreenLabは、本サイトの背景データの成長計算には使用していません。</p>
+<h3>3　背景への変換とアニメーション</h3><p>本サイトの成長計算モデルの一般形（seed=12、dt=0.12、0〜50ステップ）の三次元形状を取得し、IDで幹・枝・根・細根・葉を対応させ、0.001描画モデル単位に量子化して保存。ステップ間は u=3t²−2t³（0≤t≤1）で座標・太さを補間し、出現・消失時は付着点に縮退させます。これは表示上の補間で、生理計算を細分化するものではありません。正投影でY軸周りに回転します。</p><p>最終段階：地上部744区間、根783区間、葉273枚。本サイトでは成長を再計算しないため、光・水分などの成長条件は変更できません。Display設定で変更できるのは表示条件です。滞在時間は表示タブでの経過時間であり、生物学的時間ではありません。50ステップで成長停止、回転のみ継続。動きを減らすOS設定では最終形を静止表示します。</p>
+<h3>4　検証と限界</h3><p>公式VigorSinkの部分テスト記録のみ一致を確認。公式エンジン全体と同一条件の成長履歴・樹形比較は未実施。実測による樹種の校正、Mac実機での性能検証も未実施です。成長条件を変更するには、背景データの生成に用いた成長計算モデルで再計算し、三次元形状データを更新する必要があります。</p>
+<h3>5　本サイトでの表示と操作</h3><p>LibraryとAboutの境界を地表面とし、地上部はLibraryの背後からヒーロー領域に向かい、地下部はAboutの背後に向かって成長します。地表面の位置はスクロールや画面サイズの変化に追従します。</p><p>Display設定のTree growthでは、樹木と根の表示、色、不透明度、成長の再生速度、回転速度、大きさ、水平位置を変更できます。これらの操作は計算済み形状の表示を調整するもので、植物の生理的な成長条件を変えるものではありません。</p><p>描画には <code>SCDTreeBackground</code> モジュールと計算済みの三次元形状データを使用し、アクセス時に成長計算を行わないことで処理負荷を抑えています。</p><details><summary>計算条件（背景の固定パラメータ）</summary><pre id="paramText">{
+  "reference": 0,
+  "collisionShoot": 1,
+  "collisionRoot": 1,
+  "clearance": 1.2,
+  "rootSwitch": 1,
+  "rootSwitchDist": 0,
+  "sourceLength": 1,
+  "ageFactorShoot": 0,
+  "ageFactorRoot": 0,
+  "leafLight": 1,
+  "fruitLight": 1,
+  "lateralLight": 1,
+  "sunMode": 0,
+  "sunAz": 45,
+  "sunEl": 50,
+  "architecture": 1,
+  "archModel": 0,
+  "unitNodes": 5,
+  "straightenSteps": 5,
+  "tierNodes": 4,
+  "spread": 1.35,
+  "pairFlush": 1,
+  "flowLimit": 10,
+  "morph": 0,
+  "leafArrangement": 0,
+  "leafAngle": 60,
+  "leafWidth": 0.42,
+  "sdev": 2,
+  "rdev": 3,
+  "rollDev": 2,
+  "steps": 50,
+  "light": 1,
+  "water": 1,
+  "nut": 1,
+  "bias": 0.4,
+  "cap": 1,
+  "perm": 0.35,
+  "diff": 0.16,
+  "grav": 0.04,
+  "friction": 0.5,
+  "control": 0.75,
+  "loss": 0.96,
+  "branch": 0.22,
+  "rootbranch": 0.3,
+  "angle": 43,
+  "rangle": 54,
+  "len": 0.7,
+  "rlen": 0.6,
+  "seed": 12,
+  "leafCount": 1,
+  "lateralCount": 2,
+  "fruitCount": 0,
+  "leafRate": 3,
+  "leafFlush": 2,
+  "damage": 4,
+  "fall": 1,
+  "sag": 0.005,
+  "prune": 0,
+  "fine": 1,
+  "bound": 0,
+  "nf": 1,
+  "trop": 0.18,
+  "photo": 0.12,
+  "dt": 0.12,
+  "srate": 5,
+  "rrate": 5,
+  "sq": 1,
+  "rq": 1,
+  "lq": 0.1,
+  "fq": 0.1,
+  "dominance": 0.35,
+  "rdom": 0.8,
+  "sd": 0.999,
+  "rd": 0.97,
+  "ageControl": 0.16,
+  "sgrav": 0.03,
+  "sagPower": 3,
+  "sagMax": 0.3,
+  "temp": 55,
+  "season": 0,
+  "density": 1,
+  "frictionPower": 1,
+  "shadowSize": 0.1,
+  "shadowMult": 10,
+  "shadowPower": 2,
+  "shadowDist": 2,
+  "shadowMin": 0.02,
+  "pruneLight": 0,
+  "fruitRate": 2,
+  "leafDim": 0.05,
+  "tipShoot": 0.002,
+  "tipRoot": 0.002,
+  "sroll": 90,
+  "rroll": 120
+}</pre></details><details><summary>BSD-3-Clause ライセンス</summary><pre>Rhizomorph portions adapted from the official source, BSD 3-Clause License
+Copyright (c) 2023, Bosheng Li
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS &quot;AS IS&quot;
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+</pre></details></div></dialog><dialog class="tree-help-dialog butterfly-help-dialog" aria-label="蝶の飛翔モデルの出典"><div class="tree-help-head"><h2>蝶の飛翔モデルの出典と実装方法</h2><button class="tree-help-close" type="button">閉じる</button></div><div class="tree-help-body"><p>実測された羽ばたき周波数を参考値とするWebサイト用の視覚表現です。流体力学や昆虫の飛行制御を再現するものではありません。</p><h3>1　羽ばたきの参考文献</h3><table><thead><tr><th>種</th><th>実測値・参考文献</th><th>サイト設定</th></tr></thead><tbody><tr><td>モンシロチョウ <i>Pieris rapae</i></td><td>11.8 ± 2.13 Hz（後翅を除去していない個体、n=10）。Jantzen &amp; Eisner (2008), <a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC2575472/" target="_blank" rel="noopener">Hindwings are unnecessary for flight but essential for execution of normal evasive flight in Lepidoptera</a>, Table 2.</td><td>11.8 Hz</td></tr><tr><td>ナミアゲハ <i>Papilio xuthus</i></td><td>雄10.4 ± 0.84 Hz、雌10.8 ± 1.20 Hz（9羽ばたきの分析）。Kitamura &amp; Imafuku (2015), <a href="https://doi.org/10.1098/rspb.2015.0483" target="_blank" rel="noopener">Behavioural mimicry in flight path of Batesian intraspecific polymorphic butterfly Papilio polytes</a>.</td><td>10.6 Hz（両平均の単純中間値に相当）</td></tr></tbody></table><p>上記は現行コードの設定値を説明するために照合した文献です。制作時の参照記録は特定できていません。</p><h3>2　実装と限界</h3><p>飛行経路は制御点間のCatmull–Rom補間、上下動は正弦波、羽ばたきと休止は種別の設定時間によるアニメーションです。軌跡、飛行時間、個体数等はサイト演出用の値であり、論文の実測軌跡を再現するものではありません。</p><h3>3　標本写真の出典</h3><p>NSG group, Lund, Sweden (2021). Wikimedia Commons. 両画像とも <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener">CC0 1.0</a>。標本写真は翼のマスクとLens内のテクスチャ表示に使用しています。</p><p><a href="https://commons.wikimedia.org/wiki/File:MZLU-00129165_dorsal_(51008850721).jpg" target="_blank" rel="noopener">Pieris rapae — MZLU-00129165</a><br><a href="https://commons.wikimedia.org/wiki/File:MZLU-00129145_dorsal_(51008259851).jpg" target="_blank" rel="noopener">Papilio xuthus — MZLU-00129145</a></p></div></dialog>

@@ -66,6 +66,19 @@ const colorForApp = (slug, index) => {
             <button type="button" data-page-background="#e4ecf1">Blue gray</button>
           </div>
           <label class="background-custom">Custom <input type="color" data-page-background-picker value="#ffffff" aria-label="Custom page background" /></label>
+          <label class="cursor-control tree-range"><span>About this site opacity</span><input type="range" data-about-site-opacity min="0" max="100" step="1" value="50" aria-label="About this site background opacity" /><output data-about-site-opacity-value>50%</output></label>
+        </div>
+
+        <div class="settings-group tree-settings">
+          <div class="tree-settings-head"><span class="settings-group-label">Tree growth</span><button type="button" data-tree-help aria-label="樹木成長モデルのヘルプ">?</button></div>
+          <label class="tree-check"><input type="checkbox" data-tree-option="enabled" checked /> Show tree</label>
+          <label class="background-custom">Tree color <input type="color" data-tree-option="color" value="#555555" /></label>
+          <label class="cursor-control tree-range"><span>Opacity</span><input type="range" data-tree-option="opacity" min="0" max="100" step="1" value="15" /><output data-tree-value="opacity">15%</output></label>
+          <label class="cursor-control tree-range"><span>Growth / step</span><input type="range" data-tree-option="secondsPerStep" min="0.1" max="60" step="0.1" value="3" /><output data-tree-value="secondsPerStep">3 s</output></label>
+          <label class="cursor-control tree-range"><span>Rotation / turn</span><input type="range" data-tree-option="rotationSeconds" min="10" max="600" step="10" value="180" /><output data-tree-value="rotationSeconds">180 s</output></label>
+          <label class="cursor-control tree-range"><span>Size</span><input type="range" data-tree-option="scale" min="30" max="180" step="1" value="100" /><output data-tree-value="scale">100%</output></label>
+          <label class="cursor-control tree-range"><span>Horizontal position</span><input type="range" data-tree-option="x" min="10" max="90" step="1" value="73" /><output data-tree-value="x">73%</output></label>
+          <label class="tree-check"><input type="checkbox" data-tree-option="roots" checked /> Show roots</label>
         </div>
 
         <div class="settings-group">
@@ -123,7 +136,7 @@ const colorForApp = (slug, index) => {
         </div>
 
         <div class="settings-group settings-group--butterflies">
-          <div class="settings-group-label">Butterflies</div>
+          <div class="tree-settings-head"><span class="settings-group-label">Butterflies</span><button type="button" data-butterfly-help aria-label="蝶の飛翔モデルの出典">?</button></div>
           <label class="cursor-control">
             <span>モンシロチョウ</span>
             <input type="range" min="0" max="5" step="1" value="3" data-butterfly-count="pieris" aria-label="モンシロチョウの最大数" />

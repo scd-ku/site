@@ -1,0 +1,6 @@
+Rhizomorph — Li et al. (2023). BSD 3-Clause. See licenses/Rhizomorph-LICENSE.txt. https://github.com/edisonlee0212/rhizomorph
+
+Butterfly specimen photos: NSG group, Lund, Sweden (2021), CC0 1.0.
+https://commons.wikimedia.org/wiki/File:MZLU-00129165_dorsal_(51008850721).jpg
+https://commons.wikimedia.org/wiki/File:MZLU-00129145_dorsal_(51008259851).jpg
+https://creativecommons.org/publicdomain/zero/1.0/
