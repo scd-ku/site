@@ -239,6 +239,27 @@ try{
     'Custom cursor did not resume after leaving the map: '+JSON.stringify(restored));
   console.log('PASS: Native pointer is visible and interactive inside Contact map; custom cursor resumes on exit.');
 
+  // Check actual glyph positioning after scrolling to Contact, not just lens visibility.
+  const title=page.locator('main#top .contact-name-jp');
+  await title.scrollIntoViewIfNeeded();
+  await page.evaluate(()=>document.dispatchEvent(new CustomEvent('scd:update-cursor',{detail:{style:'pulse',size:60,zoom:1.5}})));
+  const target=await title.evaluate(el=>{
+    const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.length>3);
+    if(!node)throw Error('Missing title text');
+    const r=document.createRange();r.setStart(node,2);r.setEnd(node,3);
+    const b=r.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2};
+  });
+  await page.mouse.move(target.x,target.y);
+  await page.waitForTimeout(200);
+  const alignment=await page.evaluate(()=>{
+    const el=document.querySelector('.magnifier-document-copy .contact-name-jp');
+    const node=Array.from(el.childNodes).find(n=>n.nodeType===3&&n.length>3);
+    const r=document.createRange();r.setStart(node,2);r.setEnd(node,3);
+    const b=r.getBoundingClientRect(),lens=document.querySelector('.cursor-magnifier-lens').getBoundingClientRect();
+    return {dx:Math.abs(b.left+b.width/2-lens.left-lens.width/2),dy:Math.abs(b.top+b.height/2-lens.top-lens.height/2)};
+  });
+  assert(alignment.dx<4&&alignment.dy<4,'Lens glyph alignment regression: '+JSON.stringify(alignment));
+  console.log('PASS: Lens glyph center after scrolling to Contact: '+JSON.stringify(alignment));
   await page.close();
 }finally{
   await browser?.close();

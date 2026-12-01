@@ -5181,3 +5181,8 @@ main#top #about{position:relative}
 :is(main#top,.magnifier-document-copy) .scd-tree-credit[hidden]{display:none!important}
 @media(max-width:600px){:is(main#top,.magnifier-document-copy) .scd-tree-credit{position:relative;display:block;margin:0 0 12px auto;right:auto;top:auto}}
 body:has(:is(main#top,.magnifier-document-copy) .scd-tree-credit:hover) :is(.cursor-dot,.cursor-invert-lens,.cursor-magnifier-lens,.cursor-trail){visibility:hidden!important}
+
+/* Lens must use the same responsive layout and absolute credit placement as the live page. */
+.cursor-magnifier-scene > main.magnifier-document-copy {position:absolute!important;top:0!important;left:0!important;margin:0!important;box-sizing:border-box!important;}
+.cursor-magnifier-scene .magnifier-document-copy .scd-tree-credit {position:absolute;}
+@media(max-width:600px){.cursor-magnifier-scene .magnifier-document-copy .scd-tree-credit {position:relative;}}
