@@ -120,6 +120,7 @@ const base = import.meta.env.BASE_URL;
 
       let magnifierSource = null;
       let magnifierClone = null;
+      let magnifierElementPairs = new WeakMap();
       let magnifierFixedPairs = [];
       let magnifierButterflyMirror = null;
 
@@ -178,6 +179,10 @@ const base = import.meta.env.BASE_URL;
         const source = document.querySelector('main#top');
         if (!source) return;
         const clone = source.cloneNode(true);
+        magnifierElementPairs = new WeakMap();
+        const originals = source.querySelectorAll("*");
+        const copies = clone.querySelectorAll("*");
+        for (let i=0;i<originals.length;i++) magnifierElementPairs.set(originals[i],copies[i]);
         stripCloneIds(clone);
         clone.setAttribute('aria-hidden','true');
         clone.classList.add('magnifier-document-copy');
@@ -277,7 +282,7 @@ const base = import.meta.env.BASE_URL;
         copyInteractiveState(magnifierSource,magnifierClone);
 
         // Keep filtered cards, active buttons and generated inline styles current.
-        const selectors=['.app-card','.hero-weight-char','.scd-hover-glyph','.like-button'];
+        const selectors=['.app-card','.hero-weight-char','.scd-hover-glyph','.like-button','.scd-tree-credit'];
         selectors.forEach((selector)=>{
           const src=[...magnifierSource.querySelectorAll(selector)];
           const dst=[...magnifierClone.querySelectorAll(selector)];
@@ -382,12 +387,25 @@ const base = import.meta.env.BASE_URL;
         magnifierLens.style.height=`${diameter}px`;
         magnifierLens.style.transform=`translate3d(${pointerX-radius}px,${pointerY-radius}px,0)`;
         const sourceRect = magnifierSource.getBoundingClientRect();
-        const docX = pointerX - sourceRect.left;
-        const docY = pointerY - sourceRect.top;
+        let docX = pointerX - sourceRect.left;
+        let docY = pointerY - sourceRect.top;
 
         syncMagnifierDynamicState();
         syncMagnifierCanvases();
 
+        // Anchor to the corresponding live content element, not just the
+        // document origin. This also compensates for responsive reflow and late fonts.
+        const live = document.elementFromPoint(pointerX,pointerY)?.closest('h1,h2,h3,p,dt,dd,a,button,label,img,canvas,.app-card,section,footer');
+        const mirror = live && magnifierElementPairs.get(live);
+        if (mirror && magnifierSource.contains(live) && !live.closest('.site-header,.display-settings-popover')) {
+          const a=live.getBoundingClientRect(), b=mirror.getBoundingClientRect();
+          const scene=magnifierScene.getBoundingClientRect();
+          const oldScale=new DOMMatrixReadOnly(getComputedStyle(magnifierScene).transform).a;
+          if (a.width>0 && a.height>0 && b.width>0 && b.height>0 && oldScale>0 && Number.isFinite(oldScale)) {
+            docX=(b.left-scene.left)/oldScale+(pointerX-a.left)*b.width/(a.width*oldScale);
+            docY=(b.top-scene.top)/oldScale+(pointerY-a.top)*b.height/(a.height*oldScale);
+          }
+        }
         // The pixel directly below the pointer remains at the centre of the lens.
         magnifierScene.style.transform = `translate3d(${radius-magnifierLens.clientLeft-docX*zoom}px,${radius-magnifierLens.clientTop-docY*zoom}px,0) scale(${zoom})`;
       }
@@ -401,6 +419,7 @@ const base = import.meta.env.BASE_URL;
       document.addEventListener('click',()=>requestAnimationFrame(requestMagnifierRefresh),true);
       document.addEventListener('scd:cursor-state-applied',()=>requestAnimationFrame(requestMagnifierRefresh));
       document.addEventListener('scd:contact-qr-mounted',()=>requestAnimationFrame(requestMagnifierRefresh));
+      document.fonts?.ready.then(()=>requestAnimationFrame(requestMagnifierRefresh));
       function resampleTrail(points, spacing=5){
         if(points.length < 2) return points.slice();
         const out=[{...points[0]}];
