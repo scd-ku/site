@@ -34,6 +34,12 @@ try{
   browser=await chromium.launch({headless:true});
   const page=await browser.newPage({viewport:{width:1440,height:900}});
   page.on('pageerror',err=>{console.warn('Browser JS warning: '+err.message);});
+  // The fast job intentionally skips screenshot generation. Supply a local,
+  // colored image fixture via routing only in this isolated browser test.
+  // The full university build still tests actual generated thumbnails.
+  if(process.env.SCD_SMOKE_FIXTURE==='1'){
+    await page.route('**/screenshots/*.jpg',route=>route.fulfill({status:200,contentType:'image/svg+xml',body:'<svg xmlns="http://www.w3.org/2000/svg" width="320" height="240"><rect width="320" height="240" fill="#eee"/><rect x="24" y="24" width="130" height="192" fill="#e74c3c"/><circle cx="232" cy="120" r="64" fill="#2266cc"/></svg>'}));
+  }
   await page.goto(root,{waitUntil:'domcontentloaded',timeout:30000});
   // Scope to the REAL document: the Lens contains a second, intentionally
   // noninteractive clone of this same button, and it is hidden by default.

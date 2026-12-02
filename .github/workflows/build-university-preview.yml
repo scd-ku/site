@@ -50,6 +50,7 @@ jobs:
         run: npm run build
       - name: Browser smoke tests
         env:
+          SCD_SMOKE_FIXTURE: '1'
           SITE_URL: https://www.eng.kagawa-u.ac.jp
           BASE_PATH: /~osaki/
         run: node scripts/smoke-site.mjs
