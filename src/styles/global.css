@@ -5229,3 +5229,24 @@ body.touch-cursor-blocked :is(.cursor-dot,.cursor-invert-lens,.cursor-magnifier-
   }
   html[data-project-layout="mondrian"] .app-card-main {height:auto!important;align-self:stretch;}
 }
+
+/* Responsive Composite: the artwork has its own 4:3 ratio; the card itself
+   must not inherit the older 4:3 constraint, or the like row overlaps it. */
+@media (max-width:920px) {
+  html[data-project-layout="mondrian"] .app-grid > .app-card:nth-child(n) {
+    aspect-ratio:auto!important;
+    display:grid!important;
+    height:auto!important;
+    min-height:0!important;
+    max-height:none!important;
+    grid-template-rows:auto var(--like-row-h,20px)!important;
+    align-self:start!important;
+  }
+  html[data-project-layout="mondrian"] .app-grid > .app-card > .app-card-main {
+    aspect-ratio:4/3!important;
+    width:100%;
+    height:auto!important;
+    min-height:0;
+    align-self:start!important;
+  }
+}
