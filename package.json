@@ -8,9 +8,11 @@
     "sync": "node scripts/sync-github.mjs",
     "capture": "node scripts/capture-thumbnails.mjs",
     "refresh": "npm run sync && npm run capture",
-    "prebuild": "node scripts/download-butterfly-specimens.mjs",
+    "prebuild": "node scripts/download-butterfly-specimens.mjs && npm run tree:build",
     "build": "astro build",
-    "preview": "astro preview"
+    "preview": "astro preview",
+    "tree:build": "node scripts/generate-tree-variants.cjs && node scripts/patch-tree-player.cjs",
+    "predev": "npm run tree:build"
   },
   "dependencies": {
     "astro": "^7.3.5",

@@ -35,7 +35,9 @@ const base = import.meta.env.BASE_URL;
     <PrivacyAnalytics />
     <ButterflyVisit />
     {!noindex && <Fragment set:html={treeResearchHelp} />}
-    <script is:inline src={`${base}scd-tree-background.js`}></script>
+    <script is:inline src={`${base}scd-growing-tree.js`}></script>
+    <script is:inline src={`${base}growing-connections.js`}></script>
+    <script is:inline src={`${base}day-night.js`}></script>
     <script is:inline>
     (() => {
       const host=document.querySelector('main#top');
@@ -68,6 +70,8 @@ const base = import.meta.env.BASE_URL;
       if(!window.SCDTreeBackground)return;
       const tree=window.SCDTreeBackground.mountSite(host,{opacity:.15,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
       window.scdTree=tree;
+      window.SCDGrowingConnections?.init(host,tree);
+      window.SCDDayNight?.init(host,tree);
       const credit=host.querySelector('[data-tree-credit]');
       for(const el of host.querySelectorAll('[data-tree-option]')){
         const update=()=>{
@@ -266,7 +270,7 @@ const base = import.meta.env.BASE_URL;
           const src = sourceCanvases[i], dst = cloneCanvases[i];
           try {
             if (!src.width || !src.height) continue;
-            if(src.classList.contains('scd-plant-canvas')) dst.style.cssText=src.style.cssText;
+            if(src.classList.contains('scd-plant-canvas')||src.classList.contains('scd-plant-annotations')) dst.style.cssText=src.style.cssText;
             if (dst.width !== src.width) dst.width = src.width;
             if (dst.height !== src.height) dst.height = src.height;
             const ctx = dst.getContext('2d');

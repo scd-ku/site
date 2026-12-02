@@ -19,6 +19,9 @@ on:
       - "src/pages/index.astro"
       - "src/styles/global.css"
       - "scripts/smoke-site.mjs"
+      - "scripts/generate-tree-variants.cjs"
+      - "scripts/patch-tree-player.cjs"
+      - "scripts/tree-engine.html"
       - "scripts/capture-thumbnails.mjs"
 
 permissions:
@@ -107,7 +110,7 @@ jobs:
           test -d dist/_astro
           python3 - <<'PY'
           from pathlib import Path
-          allowed = {"_astro", "admin", "privacy", "screenshots", "images", "butterflies", "index.html", "apple-touch-icon.png", "favicon-dark.png", "favicon.png", "favicon.svg", "icon-192.png", "icon-512.png", "site.webmanifest", ".nojekyll", "scd-tree-background.js", "licenses", "THIRD_PARTY_NOTICES.txt"}
+          allowed = {"_astro", "admin", "privacy", "screenshots", "images", "butterflies", "index.html", "apple-touch-icon.png", "favicon-dark.png", "favicon.png", "favicon.svg", "icon-192.png", "icon-512.png", "site.webmanifest", ".nojekyll", "scd-tree-background.js", "scd-growing-tree.js", "growing-connections.js", "day-night.js", "tree-variants", "tree-community.json", "licenses", "THIRD_PARTY_NOTICES.txt"}
           unexpected = sorted(p.name for p in Path("dist").iterdir() if p.name not in allowed)
           if unexpected:
               raise SystemExit("Unexpected deployment entries: " + ", ".join(unexpected))
