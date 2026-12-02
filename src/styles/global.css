@@ -5188,3 +5188,15 @@ body:has(:is(main#top,.magnifier-document-copy) .scd-tree-credit:hover) :is(.cur
 @media(max-width:600px){.cursor-magnifier-scene .magnifier-document-copy .scd-tree-credit {position:relative;}}
 
 html[data-scd-solar="day"]{--page-background:#ffffff!important}html[data-scd-solar="night"]{--page-background:#ebebeb!important}html[data-scd-solar] body{background:var(--page-background)!important}.tree-activity-controls label:not(.tree-check){display:flex;justify-content:space-between;align-items:center;gap:6px;margin:4px 0}.tree-activity-controls input[type=number],.tree-activity-controls select{font:inherit;max-width:55%;border:1px solid #aaa;background:#fff;color:#111;padding:3px}.tree-activity-controls button{font:inherit;border:1px solid #aaa;background:#fff;padding:4px 6px;margin:3px 4px 3px 0;cursor:pointer}.tree-activity-controls pre{white-space:pre-wrap;font:inherit;font-variant-numeric:tabular-nums}.tree-activity-controls p{margin:5px 0}.tree-activity-controls summary{cursor:pointer}
+
+/* Keep library artwork opaque and independent of the solar page background. */
+html[data-site-palette="color"] .app-card-main,html[data-site-palette="color"] .card-visual {background-color:#fff;}
+html[data-site-palette="color"] .card-visual img {opacity:1!important;mix-blend-mode:normal;filter:saturate(.24) brightness(1.13) contrast(1)!important;}
+html[data-site-palette="color"] .app-card:is(:hover,:focus-within,.is-magnifier-hover) .card-visual img {opacity:1!important;filter:none!important;}
+/* Match the compact Display typography and controls in both design styles. */
+html .display-settings-popover .tree-activity-controls :is(p,summary,pre,details,select,option,button,input,label) {font-family:inherit!important;font-size:var(--scd-panel-type-size)!important;font-weight:var(--scd-panel-type-weight)!important;line-height:1.4!important;letter-spacing:inherit!important;}
+html .display-settings-popover .tree-activity-controls :is(p,pre) {color:var(--muted,#666)!important;margin:4px 0!important;}
+html .display-settings-popover .tree-activity-controls :is(select,input[type=number],button) {box-sizing:border-box;min-height:22px;border:1px solid var(--line,#aaa);border-radius:0;padding:3px 5px!important;}
+html .display-settings-popover .tree-activity-controls select {max-width:62%;}
+html .display-settings-popover .tree-activity-controls details {margin:4px 0!important;}
+html .display-settings-popover [data-tree-option="opacity"]:disabled {opacity:.65;cursor:default!important;}

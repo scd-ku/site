@@ -260,6 +260,22 @@ try{
   });
   assert(alignment.dx<4&&alignment.dy<4,'Lens glyph alignment regression: '+JSON.stringify(alignment));
   console.log('PASS: Lens glyph center after scrolling to Contact: '+JSON.stringify(alignment));
+  // Regression: native selects must not trigger the outside-click dismissal.
+  const display=page.locator('main#top .display-settings-popover');
+  if(!(await display.isVisible()))await page.locator('main#top .display-settings-button').click();
+  const solar=display.locator('[data-day-night-mode]');
+  await solar.scrollIntoViewIfNeeded();
+  await solar.click();await solar.selectOption('night');
+  assert(await display.isVisible(),'Display closed when interacting with solar select');
+  const night=await page.evaluate(()=>({mode:document.documentElement.dataset.scdSolar,opacity:document.querySelector('main#top [data-tree-option="opacity"]').value,locked:document.querySelector('main#top [data-tree-option="opacity"]').disabled,color:document.querySelector('main#top [data-tree-option="color"]').value}));
+  assert(night.mode==='night'&&night.opacity==='100'&&night.locked&&night.color==='#ffffff','Night tree styling: '+JSON.stringify(night));
+  await solar.selectOption('day');
+  const day=await page.evaluate(()=>({mode:document.documentElement.dataset.scdSolar,opacity:document.querySelector('main#top [data-tree-option="opacity"]').value,locked:document.querySelector('main#top [data-tree-option="opacity"]').disabled}));
+  assert(day.mode==='day'&&day.opacity==='15'&&!day.locked,'Day opacity not restored: '+JSON.stringify(day));
+  const growth=display.locator('[data-growth-mode]');await growth.click();await growth.selectOption('standard');assert(await display.isVisible(),'Display closed on growth-model selection');await growth.selectOption('interactive');
+  await display.locator('summary').filter({hasText:'Growth parameters'}).click();assert(await display.isVisible(),'Display closed on details');
+  await solar.selectOption('takamatsu');
+  console.log('PASS: Solar night 100%, day opacity restored, selects and details remain open.');
   await page.close();
 }finally{
   await browser?.close();
