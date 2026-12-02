@@ -284,7 +284,9 @@ try{
   // Verify the artwork's actual CSS (including pointer and keyboard focus).
   await page.evaluate(()=>{document.documentElement.dataset.sitePalette='color';document.activeElement?.blur();});
   if(await display.isVisible()) await page.locator('main#top .display-settings-button').click();
-  const thumb=page.locator('main#top .app-card .card-visual img').first();
+  // A generated catalog can include hidden cards or image fallbacks. Test a real visible thumbnail.
+  const thumb=page.locator('main#top .app-card .card-visual img:visible').first();
+  await thumb.waitFor({state:'visible',timeout:10000});
   await thumb.scrollIntoViewIfNeeded();await page.mouse.move(0,0);await page.waitForTimeout(500);
   const idle=await thumb.evaluate(el=>({filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}));
   assert(idle.filter.includes('grayscale(1)')&&idle.opacity==='1','Thumbnail idle style: '+JSON.stringify(idle));
