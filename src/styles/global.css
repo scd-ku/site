@@ -5191,7 +5191,7 @@ html[data-scd-solar="day"]{--page-background:#ffffff!important}html[data-scd-sol
 
 /* Keep library artwork opaque and independent of the solar page background. */
 html[data-site-palette="color"] .app-card-main,html[data-site-palette="color"] .card-visual {background-color:#fff;}
-html[data-site-palette="color"] .card-visual img {opacity:1!important;mix-blend-mode:normal;filter:saturate(.24) brightness(1.13) contrast(1)!important;}
+html[data-site-palette="color"] .card-visual img {opacity:1!important;mix-blend-mode:normal;filter:grayscale(1) brightness(1.13) contrast(1)!important;}
 html[data-site-palette="color"] .app-card:is(:hover,:focus-within,.is-magnifier-hover) .card-visual img {opacity:1!important;filter:none!important;}
 /* Match the compact Display typography and controls in both design styles. */
 html .display-settings-popover .tree-activity-controls :is(p,summary,pre,details,select,option,button,input,label) {font-family:inherit!important;font-size:var(--scd-panel-type-size)!important;font-weight:var(--scd-panel-type-weight)!important;line-height:1.4!important;letter-spacing:inherit!important;}

@@ -4,16 +4,16 @@ function elevation(now,lat,lon){const jd=now.getTime()/86400000+2440587.5,t=(jd-
 function init(host,tree){
  const select=host.querySelector('[data-day-night-mode]'),status=host.querySelector('[data-day-night-status]'),picker=host.querySelector('[data-tree-option="color"]'),opacity=host.querySelector('[data-tree-option="opacity"]'),output=host.querySelector('[data-tree-value="opacity"]');
  if(!select)return;
- let geo=null,token=0,customColor=picker?.value||'#555555',dayOpacity=Number(opacity?.value??15)/100,locationStatus='fallback';
+ let geo=null,token=0,customColor=picker?.value||'#555555',dayOpacity=Number(opacity?.value??15)/100,nightOpacity=1,locationStatus='fallback';
  const valid=['takamatsu','visitor','day','night','custom'],root=document.documentElement;
  try{const s=localStorage.getItem('scd_solar_mode');if(valid.includes(s))select.value=s;}catch{}
  const setOpacity=(value,locked)=>{if(opacity){opacity.disabled=locked;opacity.value=String(Math.round(value*100));opacity.setAttribute('aria-valuetext',Math.round(value*100)+'%');}if(output)output.textContent=Math.round(value*100)+'%';};
  function apply(){
    const mode=select.value,loc=mode==='visitor'&&geo?geo:TK;
    if(mode==='custom'){delete root.dataset.scdSolar;if(picker){picker.disabled=false;picker.value=customColor;}setOpacity(dayOpacity,false);tree.setOptions({color:customColor,opacity:dayOpacity});if(status)status.textContent='Custom';return;}
-   const day=mode==='day'||(mode!=='night'&&elevation(new Date(),loc.lat,loc.lon)>=-.833),color=day?'#d8d8d8':'#ffffff',alpha=day?dayOpacity:1;
+   const day=mode==='day'||(mode!=='night'&&elevation(new Date(),loc.lat,loc.lon)>=-.833),color=day?'#d8d8d8':'#ffffff',alpha=day?dayOpacity:nightOpacity;
    root.dataset.scdSolar=day?'day':'night';if(picker){picker.disabled=true;picker.value=color;}
-   setOpacity(alpha,!day);tree.setOptions({color,opacity:alpha});
+   setOpacity(alpha,false);tree.setOptions({color,opacity:alpha});
    if(status)status.textContent=(day?'Day':'Night')+' · '+(mode==='visitor'?(geo?'Local':locationStatus==='pending'?'Takamatsu / locating':'Takamatsu / fallback'):mode==='takamatsu'?'Takamatsu':'Manual');
  }
  function change(save=true,request=true){
@@ -24,7 +24,7 @@ function init(host,tree){
  }
  select.addEventListener('change',()=>change());
  picker?.addEventListener('input',()=>{if(select.value==='custom')customColor=picker.value});
- const updateOpacity=()=>{if(root.dataset.scdSolar==='night'){setOpacity(1,true);tree.setOptions({opacity:1});return;}dayOpacity=Math.max(0,Math.min(1,Number(opacity.value)/100));};
+ const updateOpacity=()=>{const value=Math.max(0,Math.min(1,Number(opacity.value)/100));if(root.dataset.scdSolar==='night')nightOpacity=value;else dayOpacity=value;tree.setOptions({opacity:value});};
  opacity?.addEventListener('input',updateOpacity);opacity?.addEventListener('change',updateOpacity);
  for(const el of host.querySelectorAll('[data-page-background],[data-page-background-picker]'))el.addEventListener(el.tagName==='BUTTON'?'click':'input',()=>{select.value='custom';change()});
  // Restore a previous choice without requesting location again unless already granted.
