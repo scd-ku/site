@@ -5200,3 +5200,16 @@ html .display-settings-popover .tree-activity-controls :is(select,input[type=num
 html .display-settings-popover .tree-activity-controls select {max-width:62%;}
 html .display-settings-popover .tree-activity-controls details {margin:4px 0!important;}
 html .display-settings-popover [data-tree-option="opacity"]:disabled {opacity:.65;cursor:default!important;}
+
+/* Continue the ground/root layer behind every section, including the Lens copy. */
+:is(main#top,.magnifier-document-copy) > :is(.people-section,.contact-section,footer) {background:transparent!important;}
+/* Touch cursors follow contact, without capturing native scrolling or taps. */
+@media (pointer:coarse), (hover:none) {
+  body:not(.touch-cursor-ready) :is(.cursor-dot,.cursor-invert-lens,.cursor-magnifier-lens) {display:none!important;}
+  body.touch-cursor-ready[data-cursor-style="pulse"] .cursor-magnifier-lens {display:block!important;}
+  html[data-site-palette="blind"] body.touch-cursor-ready .cursor-magnifier-lens {display:none!important;}
+  body.touch-cursor-ready[data-cursor-style="invert"] .cursor-invert-lens {display:block!important;opacity:1;}
+  body.touch-cursor-ready:not([data-cursor-style="pulse"]):not([data-cursor-style="invert"]) .cursor-dot {display:grid!important;opacity:.9;}
+}
+/* Keep the native interaction surface clear for every input device. */
+body.touch-cursor-blocked :is(.cursor-dot,.cursor-invert-lens,.cursor-magnifier-lens,.blind-window-ring,.cursor-trail,.blind-overlay) {display:none!important;visibility:hidden!important;}

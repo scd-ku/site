@@ -105,6 +105,11 @@ const base = import.meta.env.BASE_URL;
       let pathPoints = [];
       let pointerX = innerWidth / 2;
       let pointerY = innerHeight / 2;
+      const touchOnly=matchMedia('(pointer:coarse), (hover:none)');
+      let touchActive=false,touchTimer=0,lastTouchAt=-Infinity;
+      const touchBlockedAt=(x,y)=>!!document.elementFromPoint(x,y)?.closest('.display-settings-popover,.display-settings-button,dialog[open],.tree-help-dialog[open],iframe,input,select,textarea');
+      function showTouch(x,y,move){clearTimeout(touchTimer);lastTouchAt=performance.now();touchActive=true;body.classList.add('touch-cursor-ready');body.classList.toggle('touch-cursor-blocked',touchBlockedAt(x,y));updatePointerPosition(x,y,move);}
+      function finishTouch(){touchActive=false;clearTimeout(touchTimer);touchTimer=setTimeout(()=>{if(!touchActive){body.classList.remove('touch-cursor-ready','touch-cursor-blocked');}},1100);}
       let deviceScale = Math.max(1, Math.min(2, devicePixelRatio || 1));
 
       function syncTrailViewport(){
@@ -379,7 +384,7 @@ const base = import.meta.env.BASE_URL;
 
       function updateMagnifier(){
         if (!magnifierLens || !magnifierScene) return;
-        const active = cursorState.style === 'pulse' && root.dataset.sitePalette !== 'blind';
+        const active = cursorState.style === 'pulse' && root.dataset.sitePalette !== 'blind' && (!touchOnly.matches || body.classList.contains('touch-cursor-ready')) && !body.classList.contains('touch-cursor-blocked');
         if (!active) {
           magnifierLens.style.display='none';
           return;
@@ -643,26 +648,31 @@ const base = import.meta.env.BASE_URL;
         }, { passive:true });
       });
 
+      // Touch events continue while the browser owns native scroll gestures.
+      // Pointer events provide pen/mouse support, but avoid double-counting touch.
       addEventListener('pointermove', (e) => {
-        updatePointerPosition(e.clientX, e.clientY, true);
-        if (e.pointerType === 'touch') body.classList.add('touch-cursor-ready');
+        if(e.pointerType==='touch')return;
+        if(performance.now()-lastTouchAt<750)return;
+        body.classList.remove('touch-cursor-blocked');
+        if(e.pointerType==='pen')showTouch(e.clientX,e.clientY,true);
+        else updatePointerPosition(e.clientX,e.clientY,true);
       }, { passive:true });
       addEventListener('pointerdown', (e) => {
-        updatePointerPosition(e.clientX, e.clientY, false);
-        if (e.pointerType === 'touch') body.classList.add('touch-cursor-ready');
+        if(e.pointerType==='touch')return;
+        if(e.pointerType==='pen'){showTouch(e.clientX,e.clientY,false);return;}
+        if(performance.now()-lastTouchAt<750)return;
+        body.classList.remove('touch-cursor-blocked');updatePointerPosition(e.clientX,e.clientY,false);
       }, { passive:true });
+      addEventListener('pointerup', e=>{if(e.pointerType==='pen')finishTouch();},{passive:true});
       addEventListener('touchstart', (e) => {
-        const t=e.touches?.[0];
-        if(!t) return;
-        body.classList.add('touch-cursor-ready');
-        updatePointerPosition(t.clientX,t.clientY,false);
+        const t=e.touches?.[0];if(!t)return;
+        pathPoints=[];showTouch(t.clientX,t.clientY,true);
       }, { passive:true });
       addEventListener('touchmove', (e) => {
-        const t=e.touches?.[0];
-        if(!t) return;
-        body.classList.add('touch-cursor-ready');
-        updatePointerPosition(t.clientX,t.clientY,true);
+        const t=e.touches?.[0];if(t)showTouch(t.clientX,t.clientY,true);
       }, { passive:true });
+      addEventListener('touchend', e=>{if(!e.touches.length)finishTouch();},{passive:true});
+      addEventListener('touchcancel', finishTouch,{passive:true});
       applyCursorSettings(cursorState);
       document.addEventListener('scd:update-cursor', (event) => applyCursorSettings(event.detail || {}));
       document.addEventListener('scd:update-blind-tone', (event) => applyBlindTone(event.detail?.value ?? 0));

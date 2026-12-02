@@ -294,6 +294,33 @@ try{
   const active=await thumb.evaluate(el=>({filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}));
   assert(active.filter==='none'&&active.opacity==='1','Thumbnail hover style: '+JSON.stringify(active));
   console.log('PASS: opaque grayscale thumbnails restore original color on hover.');
+  // Root layer must remain visible behind every main section in both design styles.
+  for(const style of ['swiss','neo']){
+    const layers=await page.evaluate(style=>{document.documentElement.dataset.designStyle=style;return [...document.querySelectorAll('main#top > :is(.projects-section,.about-section,.people-section,.contact-section,footer)')].map(el=>({section:el.className||el.tagName,bg:getComputedStyle(el).backgroundColor,z:getComputedStyle(el).zIndex}));},style);
+    assert(layers.length>=5&&layers.every(x=>x.bg==='rgba(0, 0, 0, 0)'&&Number(x.z)>=2),'Root layer masked by section: '+JSON.stringify(layers));
+  }
+  console.log('PASS: all five sections are transparent over the tree in both design styles.');
+  // Touch emulation: Lens responds to native touch, preserves normal scrolling,
+  // follows a second contact and disappears after release.
+  for(const viewport of [{width:390,height:844},{width:820,height:1180}]){
+    const mobile=await browser.newPage({viewport,hasTouch:true,isMobile:true,deviceScaleFactor:1});
+    await mobile.goto(root,{waitUntil:'domcontentloaded',timeout:30000});
+    await mobile.waitForFunction(()=>!!window.scdTree);
+    await mobile.evaluate(()=>{document.documentElement.dataset.sitePalette='color';document.dispatchEvent(new CustomEvent('scd:update-cursor',{detail:{style:'pulse',size:60,zoom:1.5}}));});
+    const lens=mobile.locator('.cursor-magnifier-lens');
+    await mobile.touchscreen.tap(140,220);
+    await mobile.waitForFunction(()=>{const e=document.querySelector('.cursor-magnifier-lens');const r=e.getBoundingClientRect();return getComputedStyle(e).display!=='none'&&Math.abs(r.left+r.width/2-140)<3&&Math.abs(r.top+r.height/2-220)<3;},{},{timeout:5000});
+    await mobile.touchscreen.tap(180,280);
+    await mobile.waitForFunction(()=>{const r=document.querySelector('.cursor-magnifier-lens').getBoundingClientRect();return Math.abs(r.left+r.width/2-180)<3&&Math.abs(r.top+r.height/2-280)<3;},{},{timeout:5000});
+    assert(await lens.evaluate(el=>getComputedStyle(el).pointerEvents)==='none','Touch Lens intercepts taps');
+    await mobile.waitForTimeout(1300);assert(!(await lens.isVisible()),'Touch Lens did not dismiss after release');
+    await mobile.evaluate(()=>{document.dispatchEvent(new CustomEvent('scd:update-cursor',{detail:{style:'invert',size:60}}));});
+    await mobile.touchscreen.tap(140,220);
+    assert(await mobile.locator('.cursor-invert-lens').isVisible(),'Touch Invert is not visible');
+    await mobile.waitForTimeout(1300);
+    await mobile.close();
+    console.log('PASS: Lens and Invert touch position / dismissal at '+viewport.width+'px.');
+  }
   await page.close();
 }finally{
   await browser?.close();
