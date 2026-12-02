@@ -4389,7 +4389,7 @@ html[data-project-layout="square"] .app-card-main { aspect-ratio:1 / 1 !importan
    This avoids fixed 145–220px tracks creating inconsistent tile shapes. */
 html[data-project-layout="mondrian"] .app-grid {
   grid-auto-flow:dense;
-  grid-auto-rows:calc(var(--scd-grid-cell) * .75);
+  grid-auto-rows:calc(var(--scd-grid-cell) * .75 + 20px);
   align-items:stretch;
 }
 html[data-project-layout="mondrian"] .app-card {
@@ -5213,3 +5213,19 @@ html .display-settings-popover [data-tree-option="opacity"]:disabled {opacity:.6
 }
 /* Keep the native interaction surface clear for every input device. */
 body.touch-cursor-blocked :is(.cursor-dot,.cursor-invert-lens,.cursor-magnifier-lens,.blind-window-ring,.cursor-trail,.blind-overlay) {display:none!important;visibility:hidden!important;}
+
+/* Composite row tracks must use the group's INLINE size, never a percentage of
+   the grid's indefinite block size. A separate like row is included in each
+   single-track card; larger tiles retain the original two-track rhythm. */
+@media (min-width:921px) {
+  html[data-project-layout="mondrian"] .project-group {container-type:inline-size;}
+  html[data-project-layout="mondrian"] .project-group > .app-grid {
+    --scd-grid-cell:calc((100cqw - (var(--scd-grid-cols) - 1) * var(--scd-grid-x)) / var(--scd-grid-cols));
+    grid-auto-rows:calc(var(--scd-grid-cell) * .75 + 20px)!important;
+    align-items:stretch;
+  }
+  html[data-project-layout="mondrian"] .app-grid > .app-card {
+    height:auto!important;min-height:0;align-self:stretch;box-sizing:border-box;
+  }
+  html[data-project-layout="mondrian"] .app-card-main {height:auto!important;align-self:stretch;}
+}

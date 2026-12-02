@@ -300,6 +300,29 @@ try{
   const active=await thumb.evaluate(el=>({filter:getComputedStyle(el).filter,opacity:getComputedStyle(el).opacity}));
   assert(active.filter==='none'&&active.opacity==='1','Thumbnail hover style: '+JSON.stringify(active));
   console.log('PASS: opaque grayscale thumbnails restore original color on hover.');
+  // Composite regression: verify real grid track sizes at each column count
+  // and at breakpoints; artwork must not shrink to a header-only strip.
+  const compositeCases=[{w:1920,c:3},{w:1920,c:5},{w:1920,c:7},{w:1920,c:11},{w:1280,c:11},{w:1024,c:7},{w:820,c:5},{w:390,c:5}];
+  for(const {w,c} of compositeCases){
+    await page.setViewportSize({width:w,height:900});
+    await page.evaluate(({c})=>{document.documentElement.dataset.projectLayout='mondrian';document.documentElement.dataset.projectColumns=String(c);},{c});
+    const layout=await page.evaluate(()=>{
+      const g=document.querySelector('main#top .project-group:not([hidden]) > .app-grid');
+      const cs=getComputedStyle(g),cols=cs.gridTemplateColumns.split(/\s+/).map(parseFloat),gap=parseFloat(cs.columnGap)||0;
+      const cards=[...g.querySelectorAll(':scope > .app-card:not([hidden])')].filter(e=>e.getBoundingClientRect().width>0).map(el=>{
+        const r=el.getBoundingClientRect(),v=el.querySelector('.app-card-main').getBoundingClientRect(),like=el.querySelector('.like-button').getBoundingClientRect();
+        return {w:r.width,h:r.height,x:r.x,y:r.y,vw:v.width,vh:v.height,likeY:like.y,visualEnd:v.bottom};
+      });
+      const overlap=cards.some((a,i)=>cards.slice(i+1).some(b=>Math.min(a.x+a.w,b.x+b.w)-Math.max(a.x,b.x)>1&&Math.min(a.y+a.h,b.y+b.h)-Math.max(a.y,b.y)>1));
+      return {cell:cols[0],cols:cols.length,gap,rows:cs.gridAutoRows,cards,overlap};
+    });
+    const minimum=layout.cell*.75-4;
+    assert(layout.cards.length>0&&layout.cards.every(x=>x.vh>=minimum&&x.likeY>=x.visualEnd-1)&&!layout.overlap,'Composite geometry regression '+w+'px / '+c+' columns: '+JSON.stringify(layout).slice(0,1800));
+    if(w>920)assert(layout.cards.some(x=>x.w>layout.cell*1.8)&&layout.cards.some(x=>x.vh>layout.cell*1.3),'Composite span rhythm lost: '+w+' / '+c);
+    console.log('PASS: Composite '+w+'px / '+c+' columns; effective '+layout.cols+', cell '+layout.cell+'px, rows '+layout.rows);
+  }
+  await page.setViewportSize({width:1440,height:900});
+  await page.evaluate(()=>{document.documentElement.dataset.projectLayout='square';document.documentElement.dataset.projectColumns='11';});
   // Root layer must remain visible behind every main section in both design styles.
   for(const style of ['swiss','neo']){
     const layers=await page.evaluate(style=>{document.documentElement.dataset.designStyle=style;return [...document.querySelectorAll('main#top > :is(.projects-section,.about-section,.people-section,.contact-section,footer)')].map(el=>({section:el.className||el.tagName,bg:getComputedStyle(el).backgroundColor,z:getComputedStyle(el).zIndex}));},style);
