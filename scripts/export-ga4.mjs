@@ -13,8 +13,8 @@ if(key.type!=='service_account'||typeof key.client_email!=='string'||typeof key.
 const now=Math.floor(Date.now()/1000),jwt=b64({alg:'RS256',typ:'JWT'})+'.'+b64({iss:key.client_email,scope,aud:'https://oauth2.googleapis.com/token',iat:now,exp:now+3600});
 let assertion;try{assertion=jwt+'.'+createSign('RSA-SHA256').update(jwt).sign(key.private_key,'base64url')}catch{fail('Service account private key cannot be used')}
 async function post(url,opts,label){let r;try{r=await fetch(url,{...opts,signal:AbortSignal.timeout(45000)})}catch{fail(label+': network request failed')}
- if(!r.ok){let status='';try{const j=await r.json();status=typeof j.error==='string'?j.error:j.error?.status||''}catch{}
- fail(label+': HTTP '+r.status+(/^[A-Za-z_]+$/.test(status)?' '+status:''));}
+ if(!r.ok){let status='',reasons=[],category='';try{const j=await r.json();status=typeof j.error==='string'?j.error:j.error?.status||'';reasons=(j.error?.details||[]).map(d=>d.reason).filter(x=>typeof x==='string'&&/^[A-Z_]+$/.test(x));const msg=String(j.error?.message||'');if(/has not been used|is disabled|enable it|SERVICE_DISABLED/i.test(msg))category='API disabled in service-account project';else if(/sufficient permissions for this property|permission to access the property|access to the property/i.test(msg))category='Missing GA4 property access';else if(/scope/i.test(msg))category='Authorization scope';else if(/not found|does not exist/i.test(msg))category='Property not found';}catch{}
+ fail(label+': HTTP '+r.status+(/^[A-Za-z_]+$/.test(status)?' '+status:'')+(reasons.length?' / '+reasons.join(','):'')+(category?' / '+category:''));}
  try{return await r.json()}catch{fail(label+': invalid response')}
 }
 const token=await post('https://oauth2.googleapis.com/token',{method:'POST',body:new URLSearchParams({grant_type:'urn:ietf:params:oauth:grant-type:jwt-bearer',assertion})},'OAuth token');
