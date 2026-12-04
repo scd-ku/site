@@ -342,6 +342,9 @@ try{
     await mobile.touchscreen.tap(180,280);
     await mobile.waitForFunction(()=>{const r=document.querySelector('.cursor-magnifier-lens').getBoundingClientRect();return Math.abs(r.left+r.width/2-180)<3&&Math.abs(r.top+r.height/2-280)<3;},{},{timeout:5000});
     assert(await lens.evaluate(el=>getComputedStyle(el).pointerEvents)==='none','Touch Lens intercepts taps');
+     assert(await mobile.locator('.magnifier-document-copy').count()===0,'Mobile Lens duplicated the page');
+     assert(await mobile.locator('iframe').count()===1,'Mobile Lens duplicated the map');
+     assert(await mobile.locator('.scd-plant-canvas').evaluate(c=>c.width<=c.clientWidth+1&&c.height<=c.clientHeight+1),'Mobile tree canvas exceeds 1x resolution');
     await mobile.waitForTimeout(1300);assert(!(await lens.isVisible()),'Touch Lens did not dismiss after release');
     await mobile.evaluate(()=>{document.dispatchEvent(new CustomEvent('scd:update-cursor',{detail:{style:'invert',size:60}}));});
     await mobile.touchscreen.tap(140,220);

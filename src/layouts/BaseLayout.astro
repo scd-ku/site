@@ -68,7 +68,8 @@ const base = import.meta.env.BASE_URL;
         opacity.addEventListener('change',()=>apply(opacity.value,true));
       }
       if(!window.SCDTreeBackground)return;
-      const tree=window.SCDTreeBackground.mountSite(host,{opacity:.15,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
+      const mobileLite=matchMedia('(pointer:coarse), (hover:none)').matches || /iP(?:hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+      const tree=window.SCDTreeBackground.mountSite(host,{mobileLite,opacity:.15,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
       window.scdTree=tree;
       window.SCDGrowingConnections?.init(host,tree);
       window.SCDDayNight?.init(host,tree);
@@ -106,6 +107,9 @@ const base = import.meta.env.BASE_URL;
       let pointerX = innerWidth / 2;
       let pointerY = innerHeight / 2;
       const touchOnly=matchMedia('(pointer:coarse), (hover:none)');
+      // Mobile Safari: never duplicate the full page, embedded maps or canvases.
+      const mobileLite=matchMedia('(pointer:coarse), (hover:none)').matches || /iP(?:hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+      if(mobileLite)body.dataset.mobileLite='true';
       let touchActive=false,touchTimer=0,lastTouchAt=-Infinity;
       const touchBlockedAt=(x,y)=>!!document.elementFromPoint(x,y)?.closest('.display-settings-popover,.display-settings-button,dialog[open],.tree-help-dialog[open],iframe,input,select,textarea');
       function showTouch(x,y,move){clearTimeout(touchTimer);lastTouchAt=performance.now();touchActive=true;body.classList.add('touch-cursor-ready');body.classList.toggle('touch-cursor-blocked',touchBlockedAt(x,y));updatePointerPosition(x,y,move);}
@@ -113,10 +117,11 @@ const base = import.meta.env.BASE_URL;
       let deviceScale = Math.max(1, Math.min(2, devicePixelRatio || 1));
 
       function syncTrailViewport(){
-        if (!trailCanvas || !trailCtx) return;
-        deviceScale = Math.max(1, Math.min(2, devicePixelRatio || 1));
-        trailCanvas.width = Math.round(innerWidth * deviceScale);
-        trailCanvas.height = Math.round(innerHeight * deviceScale);
+        if (!trailCanvas || !trailCtx || cursorState.style!=='line') return;
+        deviceScale = mobileLite ? 1 : Math.max(1, Math.min(2, devicePixelRatio || 1));
+        const w=Math.max(1,Math.round(innerWidth*deviceScale)),h=Math.max(1,Math.round(innerHeight*deviceScale));
+        if(trailCanvas.width!==w)trailCanvas.width=w;
+        if(trailCanvas.height!==h)trailCanvas.height=h;
         trailCanvas.style.width = `${innerWidth}px`;
         trailCanvas.style.height = `${innerHeight}px`;
         trailCtx.setTransform(deviceScale,0,0,deviceScale,0,0);
@@ -184,7 +189,7 @@ const base = import.meta.env.BASE_URL;
       }
 
       function rebuildMagnifier(){
-        if (!magnifierScene) return;
+        if (mobileLite || !magnifierScene) return;
         const source = document.querySelector('main#top');
         if (!source) return;
         const clone = source.cloneNode(true);
@@ -222,6 +227,9 @@ const base = import.meta.env.BASE_URL;
         });
 
         clone.querySelectorAll('iframe').forEach((frame) => {
+          // Inert iframes still create browsing contexts; do not duplicate Maps.
+          frame.removeAttribute('srcdoc');
+          frame.setAttribute('src','about:blank');
           frame.setAttribute('tabindex','-1');
           frame.setAttribute('aria-hidden','true');
         });
@@ -389,8 +397,6 @@ const base = import.meta.env.BASE_URL;
           magnifierLens.style.display='none';
           return;
         }
-        if (!magnifierClone) rebuildMagnifier();
-        if (!magnifierSource || !magnifierClone) return;
         const diameter = clampValue(cursorState.size,20,330);
         const radius = diameter/2;
         const zoom = clampValue(Number(cursorState.zoom) || 1.5,.1,10);
@@ -398,6 +404,9 @@ const base = import.meta.env.BASE_URL;
         magnifierLens.style.width=`${diameter}px`;
         magnifierLens.style.height=`${diameter}px`;
         magnifierLens.style.transform=`translate3d(${pointerX-radius}px,${pointerY-radius}px,0)`;
+        if(mobileLite)return; // Transparent touch ring, without full-page magnification.
+        if (!magnifierClone) rebuildMagnifier();
+        if (!magnifierSource || !magnifierClone) return;
         syncMagnifierDynamicState();
         syncMagnifierCanvases();
 
@@ -453,9 +462,11 @@ const base = import.meta.env.BASE_URL;
         magnifierScene.style.transform = `translate3d(${pointerX-sceneRect.left-docX*zoom}px,${pointerY-sceneRect.top-docY*zoom}px,0) scale(${zoom})`;
       }
 
+      let refreshPending=false;
       const requestMagnifierRefresh=()=>{
-        if(cursorState.style!=='pulse' || root.dataset.sitePalette==='blind') return;
-        rebuildMagnifier();
+        if(mobileLite || refreshPending || cursorState.style!=='pulse' || root.dataset.sitePalette==='blind') return;
+        refreshPending=true;
+        requestAnimationFrame(()=>{refreshPending=false;if(cursorState.style==='pulse' && root.dataset.sitePalette!=='blind')rebuildMagnifier();});
       };
       document.addEventListener('input',()=>requestAnimationFrame(requestMagnifierRefresh),true);
       document.addEventListener('change',()=>requestAnimationFrame(requestMagnifierRefresh),true);
@@ -481,9 +492,8 @@ const base = import.meta.env.BASE_URL;
       }
 
       function drawRibbon(now = performance.now()){
-        if (!trailCtx || !trailCanvas) return;
+        if (!trailCtx || !trailCanvas || cursorState.style !== 'line') return;
         trailCtx.clearRect(0,0,innerWidth,innerHeight);
-        if (cursorState.style !== 'line') return;
 
         const lifetime = 160 + (cursorState.trail / 100) * 2900;
         pathPoints = pathPoints.filter(p => now - p.t <= lifetime);
@@ -583,7 +593,8 @@ const base = import.meta.env.BASE_URL;
         root.style.setProperty('--cursor-line-hue', String(cursorState.lineHue));
         root.style.setProperty('--cursor-invert-hue', String(cursorState.invertHue));
         trailCanvas?.classList.toggle('is-active', cursorState.style === 'line');
-        if (cursorState.style !== 'line') pathPoints = [];
+        if (cursorState.style === 'line') syncTrailViewport();
+        else {pathPoints=[];if(trailCanvas && (trailCanvas.width!==1||trailCanvas.height!==1)){trailCanvas.width=1;trailCanvas.height=1;}}
         document.dispatchEvent(new CustomEvent('scd:cursor-state-applied', { detail: { ...cursorState } }));
       }
 
@@ -960,7 +971,7 @@ const base = import.meta.env.BASE_URL;
       function drawOptics(canvas,t){
         const cssW=Math.max(1,canvas.clientWidth||canvas.width);
         const cssH=Math.max(1,canvas.clientHeight||canvas.height);
-        const dpr=Math.min(window.devicePixelRatio||1,2);
+        const dpr=document.body.dataset.mobileLite==='true'?1:Math.min(window.devicePixelRatio||1,2);
         const targetW=Math.round(cssW*dpr), targetH=Math.round(cssH*dpr);
         if(canvas.width!==targetW || canvas.height!==targetH){ canvas.width=targetW; canvas.height=targetH; }
         const ctx=canvas.getContext('2d');
@@ -1161,7 +1172,11 @@ const base = import.meta.env.BASE_URL;
         const optics=document.querySelector('canvas[data-optics]');
         const solids=[...document.querySelectorAll('canvas[data-solid]')];
         if(!optics && !solids.length) return;
+        const lite=matchMedia('(pointer:coarse), (hover:none)').matches || /iP(?:hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+        let last=0;
         function frame(t){
+          if(document.hidden || (lite && t-last<66)){requestAnimationFrame(frame);return;}
+          last=t;
           if(optics) drawOptics(optics,t);
           solids.forEach(c=>drawWireSolid(c,c.dataset.solid,t));
           requestAnimationFrame(frame);

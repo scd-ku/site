@@ -162,6 +162,8 @@ function renderSvg(kind,key,photographic) {
   const reduced=window.matchMedia('(prefers-reduced-motion: reduce)');
   const hero=document.querySelector('.hero');
   if(!layer||!photos)return;
+  const mobileLite=matchMedia('(pointer:coarse), (hover:none)').matches || /iP(?:hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
+  if(mobileLite){photos.style.display='none';photos.querySelectorAll('image').forEach(el=>el.removeAttribute('href'));}
   const TAU=2*Math.PI;
   const random=(a,b)=>a+Math.random()*(b-a);
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -289,10 +291,11 @@ function renderSvg(kind,key,photographic) {
       photo.style.display='block';
       state.active=true;
       wings(true);
-      let heading=reverse?-90:90;
+      let heading=reverse?-90:90,lastFrame=0;
 
       function animate(now) {
         if(document.hidden||reduced.matches){stop();return}
+        if(mobileLite&&now-lastFrame<50){state.frame=requestAnimationFrame(animate);return;}lastFrame=now;
         const t=(now-started)*.001,u=clamp((now-started)/duration,0,1);
         const mid=at(points,u);
         const p1=at(points,Math.min(1,u+.0025));
@@ -399,7 +402,7 @@ function renderSvg(kind,key,photographic) {
     updatePhoto();
     photoFrame=requestAnimationFrame(mirror);
   };
-  photoFrame=requestAnimationFrame(mirror);
+  if(!mobileLite)photoFrame=requestAnimationFrame(mirror);
   states.forEach(s=>s.schedule(true));
 
   document.addEventListener('visibilitychange',()=>{
