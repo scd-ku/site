@@ -8,6 +8,7 @@ const reviewedCodeLicenses = new Map([
   ['scd-ku/lifegame', 'https://github.com/scd-ku/lifegame/blob/HEAD/LICENSE'],
   ['scd-ku/camera', 'https://github.com/scd-ku/camera/blob/HEAD/LICENSE'],
   ['scd-ku/oto', 'https://github.com/scd-ku/oto/blob/HEAD/LICENSE'],
+  ['scd-ku/hataori', 'https://github.com/scd-ku/hataori/blob/HEAD/LICENSE'],
 ]);
 
 const sortedApps = [...apps].sort((a, b) => {
@@ -262,7 +263,7 @@ const colorForApp = (slug, index) => {
         </div>
         </div>
         {reviewedCodeLicenses.has(app.repo || '') && (
-          <a class="reviewed-code-license" href={reviewedCodeLicenses.get(app.repo || '')} target="_blank" rel="noopener noreferrer" title="MIT License — original source code only. See the license for exclusions." aria-label={`${app.title}: MIT License (original source code only)`}>MIT</a>
+          <a class="reviewed-code-license" href={reviewedCodeLicenses.get(app.repo || '')} target="_blank" rel="noopener noreferrer" title="MIT License — original source code only. See the license for exclusions." aria-label={`${app.title}: MIT License (original source code only)`}>MIT code</a>
         )}
         <button class="like-button" type="button" data-like={app.slug} data-project-title={app.title} data-project-url={app.url} data-project-repo={app.repo || ''} data-project-kind={app.kind || 'web_app'} aria-pressed="false" aria-label={`${app.title} にいいね`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>
@@ -955,6 +956,9 @@ const colorForApp = (slug, index) => {
     opacity: .78;
     text-decoration: none;
     white-space: nowrap;
+    max-width: calc(100% - 34px);
+    overflow: hidden;
+    text-overflow: clip;
   }
   .app-card > .reviewed-code-license:hover,
   .app-card > .reviewed-code-license:focus-visible { opacity: 1; text-decoration: underline; }
