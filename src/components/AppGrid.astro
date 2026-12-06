@@ -1,5 +1,8 @@
 ---
+import reviewedModels from '../data/reviewed-model-licenses.json';
 const { apps } = Astro.props;
+// Explicit creator-authorized list; new models do not inherit a license automatically.
+const reviewedModelLicenses = new Map(reviewedModels.map(model => [model.slug, model]));
 // Explicit, reviewed license display allowlist. Never infer eligibility from GitHub's
 // repository license metadata. Labels cover original source code only, not assets,
 // service terms, user content or the complete application.
@@ -362,6 +365,9 @@ const colorForApp = (slug, index) => {
           </div>
         </div>
         </div>
+        {reviewedModelLicenses.has(app.slug) && (
+          <a class="reviewed-model-license" href={asset('licenses/3d-models.html') + '#' + app.slug} target="_blank" rel="noopener noreferrer" title={reviewedModelLicenses.get(app.slug).label + ' — license scope and attribution / ライセンスの対象と出典'} aria-label={app.title + ': ' + reviewedModelLicenses.get(app.slug).label + ' — license details'}>{reviewedModelLicenses.get(app.slug).label}</a>
+        )}
         <button class="like-button" type="button" data-like={app.slug} data-project-title={app.title} data-project-url={app.url} data-project-repo={app.repo || ''} data-project-kind={app.kind || 'web_app'} aria-pressed="false" aria-label={`${app.title} にいいね`}>
           <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78L12 21.23l8.84-8.84a5.5 5.5 0 0 0 0-7.78Z"/></svg>
           <span class="like-count" data-like-count aria-hidden="true">–</span>
@@ -945,6 +951,7 @@ const colorForApp = (slug, index) => {
 </section>
 
 <style>
+  .app-card > .reviewed-model-license,
   .app-card > .reviewed-code-license {
     grid-area: 2 / 1;
     justify-self: start;
@@ -962,6 +969,8 @@ const colorForApp = (slug, index) => {
     overflow: hidden;
     text-overflow: clip;
   }
+  .app-card > .reviewed-model-license:hover,
+  .app-card > .reviewed-model-license:focus-visible,
   .app-card > .reviewed-code-license:hover,
   .app-card > .reviewed-code-license:focus-visible { opacity: 1; text-decoration: underline; }
   .app-card > .like-button { grid-area: 2 / 1; }

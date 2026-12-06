@@ -61,6 +61,20 @@ try{
     &&loomLinks.tags.includes('3D'),
     '3D織機 card metadata or links are incorrect: '+JSON.stringify(loomLinks));
   console.log('PASS: Library includes the 3D織機 app and GitHub repository links.');
+  // Each reviewed model has a scoped notice; mixed third-party data is never blanket CC BY.
+  const modelNotices=await page.locator('main#top #app-grid-models .reviewed-model-license').evaluateAll(nodes=>nodes.map(el=>({slug:el.closest('.app-card').dataset.slug,label:el.textContent.trim(),href:el.getAttribute('href')})));
+  assert(modelNotices.length===23,'Expected 23 reviewed model notices.');
+  assert(modelNotices.filter(m=>m.label==='CC BY 4.0').length===21,'Expected 21 original model notices.');
+  assert(modelNotices.some(m=>m.slug==='tinkercad-2lpQ6f9EDLv'&&m.label==='CC BY 4.0 · GSI'),'Missing terrain attribution notice.');
+  assert(modelNotices.some(m=>m.slug==='tinkercad-3TXx54wfgHU'&&m.label==='Mixed licenses'),'Mixed STL data must not have a blanket CC BY label.');
+  assert(modelNotices.every(m=>m.href===base+'licenses/3d-models.html#'+m.slug),'Model license links must honor deployment base path.');
+  const licenseResponse=await page.request.get(root+'licenses/3d-models.html');
+  assert(licenseResponse.ok(),'Model license page is missing.');
+  const licenseHTML=await licenseResponse.text();
+  assert(modelNotices.every(m=>licenseHTML.includes('id="'+m.slug+'"')),'Missing per-model license anchors.');
+  assert(licenseHTML.includes('国土地理院')&&licenseHTML.includes('Imported planetary STL models are excluded'),'Missing third-party material exclusions.');
+  console.log('PASS: model license notices, base-aware links and attribution page.');
+
 
 
   // Color Intensity starts at 70. Face pixels intentionally have 70%
