@@ -69,7 +69,7 @@ const base = import.meta.env.BASE_URL;
       }
       if(!window.SCDTreeBackground)return;
       const mobileLite=matchMedia('(pointer:coarse), (hover:none)').matches || /iP(?:hone|ad|od)/.test(navigator.userAgent) || (navigator.platform==='MacIntel' && navigator.maxTouchPoints>1);
-      const tree=window.SCDTreeBackground.mountSite(host,{mobileLite,opacity:.15,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
+      const tree=window.SCDTreeBackground.mountSite(host,{mobileLite,opacity:1,color:'#555555',secondsPerStep:3,rotationSeconds:180,x:.73,scale:1,roots:true,enabled:true});
       window.scdTree=tree;
       window.SCDGrowingConnections?.init(host,tree);
       window.SCDDayNight?.init(host,tree);

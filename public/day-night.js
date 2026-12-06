@@ -4,7 +4,7 @@ function elevation(now,lat,lon){const jd=now.getTime()/86400000+2440587.5,t=(jd-
 function init(host,tree){
  const select=host.querySelector('[data-day-night-mode]'),status=host.querySelector('[data-day-night-status]'),picker=host.querySelector('[data-tree-option="color"]'),opacity=host.querySelector('[data-tree-option="opacity"]'),output=host.querySelector('[data-tree-value="opacity"]');
  if(!select)return;
- let geo=null,token=0,customColor=picker?.value||'#555555',dayOpacity=Number(opacity?.value??15)/100,nightOpacity=1,locationStatus='fallback';
+ let geo=null,token=0,customColor=picker?.value||'#555555',dayOpacity=Number(opacity?.value??100)/100,nightOpacity=1,locationStatus='fallback';
  const valid=['takamatsu','visitor','day','night','custom'],root=document.documentElement;
  try{const s=localStorage.getItem('scd_solar_mode');if(valid.includes(s))select.value=s;}catch{}
  const setOpacity=(value,locked)=>{if(opacity){opacity.disabled=locked;opacity.value=String(Math.round(value*100));opacity.setAttribute('aria-valuetext',Math.round(value*100)+'%');}if(output)output.textContent=Math.round(value*100)+'%';};

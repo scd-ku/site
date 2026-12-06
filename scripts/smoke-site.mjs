@@ -292,15 +292,18 @@ try{
   await display.locator('[data-tree-option="opacity"]').evaluate(el=>{el.value='80';el.dispatchEvent(new Event('input',{bubbles:true}));});
   assert(await page.locator('main#top .scd-plant-canvas').evaluate(el=>getComputedStyle(el).opacity)==='0.8','Night opacity cannot be adjusted');
   await solar.selectOption('day');
-  const day=await page.evaluate(()=>({mode:document.documentElement.dataset.scdSolar,opacity:document.querySelector('main#top [data-tree-option="opacity"]').value,locked:document.querySelector('main#top [data-tree-option="opacity"]').disabled}));
-  assert(day.mode==='day'&&day.opacity==='15'&&!day.locked,'Day opacity not restored: '+JSON.stringify(day));
+  const day=await page.evaluate(()=>({mode:document.documentElement.dataset.scdSolar,opacity:document.querySelector('main#top [data-tree-option="opacity"]').value,canvasOpacity:getComputedStyle(document.querySelector('main#top .scd-plant-canvas')).opacity,locked:document.querySelector('main#top [data-tree-option="opacity"]').disabled}));
+  assert(day.mode==='day'&&day.opacity==='100'&&day.canvasOpacity==='1'&&!day.locked,'Day opacity not restored: '+JSON.stringify(day));
+  await display.locator('[data-tree-option="opacity"]').evaluate(el=>{el.value='65';el.dispatchEvent(new Event('input',{bubbles:true}));});
+  assert(await page.locator('main#top .scd-plant-canvas').evaluate(el=>getComputedStyle(el).opacity)==='0.65','Day opacity cannot be adjusted');
   await solar.selectOption('night');
   assert(await display.locator('[data-tree-option="opacity"]').inputValue()==='80','Night adjustment was lost on day/night switch');
   await solar.selectOption('day');
+  assert(await display.locator('[data-tree-option="opacity"]').inputValue()==='65','Day adjustment was lost on day/night switch');
   const growth=display.locator('[data-growth-mode]');await growth.click();await growth.selectOption('standard');assert(await display.isVisible(),'Display closed on growth-model selection');await growth.selectOption('interactive');
   await display.locator('summary').filter({hasText:'Growth parameters'}).click();assert(await display.isVisible(),'Display closed on details');
   await solar.selectOption('takamatsu');
-  console.log('PASS: Solar night defaults to 100%, independent opacity adjustments, selects remain open.');
+  console.log('PASS: Solar day and night default to 100%, independent opacity adjustments, selects remain open.');
   // Verify the artwork's actual CSS (including pointer and keyboard focus).
   await page.evaluate(()=>{document.documentElement.dataset.sitePalette='color';document.activeElement?.blur();});
   if(await display.isVisible()) await page.locator('main#top .display-settings-button').click();
