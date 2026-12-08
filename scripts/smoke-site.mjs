@@ -64,15 +64,24 @@ try{
   // Each reviewed model has a scoped notice; mixed third-party data is never blanket CC BY.
   const modelNotices=await page.locator('main#top #app-grid-models .reviewed-model-license').evaluateAll(nodes=>nodes.map(el=>({slug:el.closest('.app-card').dataset.slug,label:el.textContent.trim(),href:el.getAttribute('href')})));
   assert(modelNotices.length===23,'Expected 23 reviewed model notices.');
-  assert(modelNotices.filter(m=>m.label==='CC BY 4.0').length===21,'Expected 21 original model notices.');
-  assert(modelNotices.some(m=>m.slug==='tinkercad-2lpQ6f9EDLv'&&m.label==='CC BY 4.0 · GSI'),'Missing terrain attribution notice.');
-  assert(modelNotices.some(m=>m.slug==='tinkercad-3TXx54wfgHU'&&m.label==='Mixed licenses'),'Mixed STL data must not have a blanket CC BY label.');
+  assert(modelNotices.filter(m=>m.label==='CC BY-SA 3.0').length===21,'Expected 21 original model notices.');
+  assert(modelNotices.some(m=>m.slug==='tinkercad-2lpQ6f9EDLv'&&m.label==='地理院＋CC'),'Missing terrain attribution notice.');
+  assert(modelNotices.some(m=>m.slug==='tinkercad-3TXx54wfgHU'&&m.label==='部品別条件'),'Mixed STL data must not have a blanket CC BY label.');
   assert(modelNotices.every(m=>m.href===base+'licenses/3d-models.html#'+m.slug),'Model license links must honor deployment base path.');
   const licenseResponse=await page.request.get(root+'licenses/3d-models.html');
   assert(licenseResponse.ok(),'Model license page is missing.');
   const licenseHTML=await licenseResponse.text();
   assert(modelNotices.every(m=>licenseHTML.includes('id="'+m.slug+'"')),'Missing per-model license anchors.');
-  assert(licenseHTML.includes('国土地理院')&&licenseHTML.includes('Imported planetary STL models are excluded'),'Missing third-party material exclusions.');
+  const noticePage = await page.context().newPage();
+  await noticePage.goto(root + 'licenses/3d-models.html');
+  const astronomy = noticePage.locator('#tinkercad-3TXx54wfgHU');
+  for (const thing of [17336, 3557664, 26311, 1014620]) {
+    assert(await astronomy.locator('a[href="https://www.thingiverse.com/thing:' + thing + '"]').count() === 1, 'Missing astronomy source ' + thing);
+  }
+  assert((await astronomy.innerText()).includes('月を含むキット全体の商業利用は確認できていません'), 'Missing lunar commercial-use limitation.');
+  assert(await noticePage.locator('#tinkercad-2lpQ6f9EDLv a[href*="gsi.go.jp"]').count() >= 2, 'Missing GSI reuse terms.');
+  assert(await noticePage.locator('header a[href*="/licenses/by/4.0/"]').count() > 0, 'Missing separate grant for original material.');
+  await noticePage.close();
   console.log('PASS: model license notices, base-aware links and attribution page.');
 
 
