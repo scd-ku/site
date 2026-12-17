@@ -63,8 +63,8 @@ try{
   console.log('PASS: Library includes the 3D織機 app and GitHub repository links.');
   // Each reviewed model has a scoped notice; mixed third-party data is never blanket CC BY.
   const modelNotices=await page.locator('main#top #app-grid-models .reviewed-model-license').evaluateAll(nodes=>nodes.map(el=>({slug:el.closest('.app-card').dataset.slug,label:el.textContent.trim(),href:el.getAttribute('href')})));
-  assert(modelNotices.length===23,'Expected 23 reviewed model notices.');
-  assert(modelNotices.filter(m=>m.label==='CC BY-SA 3.0').length===21,'Expected 21 original model notices.');
+  assert(modelNotices.length===24,'Expected 24 reviewed model notices.');
+  assert(modelNotices.filter(m=>m.label==='CC BY-SA 3.0').length===22,'Expected 22 CC BY-SA 3.0 labels.');
   assert(modelNotices.some(m=>m.slug==='tinkercad-2lpQ6f9EDLv'&&m.label==='地理院＋CC'),'Missing terrain attribution notice.');
   assert(modelNotices.some(m=>m.slug==='tinkercad-3TXx54wfgHU'&&m.label==='部品別条件'),'Mixed STL data must not have a blanket CC BY label.');
   assert(modelNotices.every(m=>m.href===base+'licenses/3d-models.html#'+m.slug),'Model license links must honor deployment base path.');
@@ -74,6 +74,17 @@ try{
   assert(modelNotices.every(m=>licenseHTML.includes('id="'+m.slug+'"')),'Missing per-model license anchors.');
   const noticePage = await browser.newPage();
   await noticePage.goto(root + 'licenses/3d-models.html');
+  const loomSlug = 'tinkercad-gQX0S2RtZPV';
+  const loomURL = 'https://www.tinkercad.com/things/gQX0S2RtZPV-';
+  const loomModel = page.locator('main#top #app-grid-models .app-card[data-slug="' + loomSlug + '"]');
+  assert(await loomModel.count() === 1 && await loomModel.locator('.app-open').getAttribute('href') === loomURL,
+    'Expected one Tinkercad loom model alongside the separate web app.');
+  assert((await loomModel.locator('.card-title').innerText()).trim() === '織機（４枚綜絖）'
+    && modelNotices.some(m => m.slug === loomSlug && m.label === 'CC BY-SA 3.0'), 'Incorrect loom title or license.');
+  const loomNotice = noticePage.locator('#' + loomSlug);
+  assert(await loomNotice.locator('a[href="' + loomURL + '"]').count() === 1
+    && await loomNotice.locator('a[href*="creativecommons.org/licenses/by-sa/3.0/"]').count() === 1,
+    'Missing loom source or CC BY-SA 3.0 link.');
   const astronomy = noticePage.locator('#tinkercad-3TXx54wfgHU');
   for (const thing of [17336, 3557664, 26311, 1014620]) {
     assert(await astronomy.locator('a[href="https://www.thingiverse.com/thing:' + thing + '"]').count() === 1, 'Missing astronomy source ' + thing);

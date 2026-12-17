@@ -1,5 +1,27 @@
 [
   {
+    "slug": "tinkercad-gQX0S2RtZPV",
+    "kind": "tinkercad",
+    "platform": "Tinkercad",
+    "title": "織機（４枚綜絖）",
+    "titleLocked": true,
+    "description": "4枚の綜絖（そうこう）を使って織り柄を作る織機の3Dモデルです。完成形と各部品を見比べながら、ペダルと綜絖をつなぐ仕組みを観察できます。",
+    "url": "https://www.tinkercad.com/things/gQX0S2RtZPV-",
+    "captureUrl": "https://www.tinkercad.com/embed/gQX0S2RtZPV?editbtn=1",
+    "repoUrl": null,
+    "repo": null,
+    "tags": [
+      "3D Model",
+      "Tinkercad",
+      "Fabrication",
+      "Craft",
+      "Education"
+    ],
+    "size": "normal",
+    "year": 2026,
+    "updatedAt": "2026-12-15T11:21:10+09:00"
+  },
+  {
     "slug": "tinkercad-8ilPxRHyACg",
     "kind": "tinkercad",
     "platform": "Tinkercad",
