@@ -85,6 +85,10 @@ try{
   assert(await loomNotice.locator('a[href="' + loomURL + '"]').count() === 1
     && await loomNotice.locator('a[href*="creativecommons.org/licenses/by-sa/3.0/"]').count() === 1,
     'Missing loom source or CC BY-SA 3.0 link.');
+  const loomTerms = await loomNotice.innerText();
+  assert(await loomNotice.locator('a[href*="creativecommons.org/licenses/by/4.0/"]').count() === 1
+    && ['大﨑章弘', '独自設計', '16本の経糸', '4枚の綜絖', '筬（おさ）', '杼（ひ）'].every(term => loomTerms.includes(term)),
+    'Missing original loom attribution, design details or alternative license.');
   const astronomy = noticePage.locator('#tinkercad-3TXx54wfgHU');
   for (const thing of [17336, 3557664, 26311, 1014620]) {
     assert(await astronomy.locator('a[href="https://www.thingiverse.com/thing:' + thing + '"]').count() === 1, 'Missing astronomy source ' + thing);
